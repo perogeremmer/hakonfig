@@ -6,9 +6,9 @@
 #   ./shot.sh --fresh         # HOME kosong: tampilan instalasi baru, semua layar
 #   ./shot.sh --fresh --dark  # instalasi baru, tema gelap
 #
-# Navigasi: ikon gear kanan atas (1160 26) membuka Pengaturan, kotak AKSI di
-# layar Providers membuka Tambah/Diff/Riwayat, tombol "‹ Providers" di (300 68)
-# untuk kembali.
+# Koordinat diukur pada skala tampilan bawaan 1.15. Kalau skala bawaan di
+# palette.rs berubah, ukur ulang: gear kanan atas, tiga baris kotak AKSI, dan
+# tombol "‹ Providers" ikut bergeser.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -56,26 +56,31 @@ grab() {
 }
 
 xdotool windowactivate "$WIN"; sleep 0.6
-grab providers
 
-# Instalasi baru: kolom kiri kosong. Satu-satunya jalan masuk adalah tombol
-# "Tambah harness baru" di kiri bawah, lalu memilih Pi dari modal.
 if [ "$FRESH" = 1 ]; then
-  click 118 723; grab picker
-  click 600 343; grab added
-fi
-
-if [ "$FRESH" = 0 ] && [ "$DARK" = 1 ]; then
-  click 1160 26; grab settings     # tema gelap cukup dua layar ini
+  # HOME kosong: belum ada harness sama sekali → kartu onboarding di tengah.
+  # Alurnya: onboarding → picker "Tambah harness baru" → pilih Pi → Pengaturan.
+  grab providers
+  click 736 505; grab picker
+  click 600 334; grab harness
+  click 1160 28; grab settings
   exit 0
 fi
 
-click 400 360; grab add-1          # kotak AKSI → Tambah provider
-click 400 300; grab add-2          # pilih preset
-click 1130 784; grab add-3         # lanjut ke model
-click 300 68                       # ‹ Providers
-click 400 412; grab diff
-click 300 68
-click 400 465; grab history
-click 300 68
-click 1160 26; grab settings
+grab providers
+if [ "$DARK" = 1 ]; then
+  click 1160 28; grab settings      # tema gelap cukup dua layar ini
+  exit 0
+fi
+
+# Kotak AKSI di layar Providers: Tambah provider / Diff / Riwayat.
+# Tombol kembali ada di kiri atas setiap layar (330 90).
+click 400 412; grab add-1
+click 400 300; grab add-2
+click 1130 784; grab add-3
+click 330 90
+click 400 473; grab diff
+click 330 90
+click 400 534; grab history
+click 330 90
+click 1160 28; grab settings

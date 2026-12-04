@@ -7,6 +7,7 @@ use gpui_kit::*;
 use hakonfig_core::api;
 use hakonfig_core::engine::model::BackupInfo;
 
+use crate::palette::px;
 use crate::palette::{self, Palette};
 
 pub struct HistoryView {

@@ -17,6 +17,7 @@ use hakonfig_core::engine::model::{EditOp, ProviderSummary};
 use crate::data::HarnessEntry;
 use crate::logos;
 use crate::app::{App, Nav};
+use crate::palette::px;
 use crate::palette::{self, Palette};
 
 /// Filter cepat di atas grid provider.

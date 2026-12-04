@@ -10,6 +10,7 @@ use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
+use crate::palette::px;
 use crate::palette::{self, Palette};
 
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
@@ -26,6 +27,8 @@ struct L {
     appearance: &'static str,
     light: &'static str,
     dark: &'static str,
+    scale: &'static str,
+    scale_note: &'static str,
     language: &'static str,
     about: &'static str,
     about_source: &'static str,
@@ -41,6 +44,8 @@ impl Lang {
                 appearance: "Tampilan",
                 light: "Terang",
                 dark: "Gelap",
+                scale: "Skala tampilan",
+                scale_note: "berlaku untuk teks, jarak, dan ikon",
                 language: "Bahasa",
                 about: "Tentang",
                 about_source: "Kode sumber",
@@ -53,6 +58,8 @@ impl Lang {
                 appearance: "Appearance",
                 light: "Light",
                 dark: "Dark",
+                scale: "Display scale",
+                scale_note: "applies to text, spacing and icons",
                 language: "Language",
                 about: "About",
                 about_source: "Source code",
@@ -91,6 +98,46 @@ impl Render for SettingsView {
                     .items_center()
                     .child(theme_pill("set-theme-light", l.light, !dark, false, &p))
                     .child(theme_pill("set-theme-dark", l.dark, dark, true, &p)),
+            )
+            .child(div().h(px(1.)).w_full().bg(p.line))
+            .child(
+                v_flex()
+                    .gap(px(6.))
+                    .child(
+                        h_flex()
+                            .w_full()
+                            .justify_between()
+                            .items_center()
+                            .child(row_label(l.scale, &p))
+                            .child(
+                                div()
+                                    .text_size(px(11.))
+                                    .font_family(palette::MONO)
+                                    .text_color(p.ink_secondary)
+                                    .child(format!("{:.0}% · {}", palette::scale() * 100., l.scale_note)),
+                            ),
+                    )
+                    .child(
+                        h_flex()
+                            .gap(px(5.))
+                            .items_center()
+                            .children([0.9f32, 1.0, 1.15, 1.3, 1.5].into_iter().map(|v| {
+                                scale_pill(
+                                    match v as i32 {
+                                        0 => "scale-09",
+                                        1 => "scale-10",
+                                        _ => match (v * 100.) as i32 {
+                                            115 => "scale-115",
+                                            130 => "scale-130",
+                                            _ => "scale-150",
+                                        },
+                                    },
+                                    v,
+                                    (palette::scale() - v).abs() < 0.001,
+                                    &p,
+                                )
+                            })),
+                    ),
             );
 
         // --- Bahasa ---------------------------------------------------------
@@ -339,4 +386,34 @@ fn lang_pill(
                 cx.notify();
             }
         }))
+}
+
+/// Pilihan skala tampilan. Nilainya global (bukan state view), jadi cukup
+/// panggil `palette::set_scale` lalu minta semua jendela menggambar ulang.
+fn scale_pill(id: &'static str, value: f32, active: bool, p: &Palette) -> Stateful<Div> {
+    div()
+        .id(id)
+        .px(px(10.))
+        .py(px(5.))
+        .rounded(px(8.))
+        .text_size(px(12.))
+        .font_family(palette::MONO)
+        .cursor_pointer()
+        .when(active, |s| {
+            s.bg(p.brand_soft)
+                .text_color(p.brand_text)
+                .font_weight(FontWeight::SEMIBOLD)
+        })
+        .when(!active, |s| {
+            s.bg(p.surface)
+                .border_1()
+                .border_color(p.line)
+                .text_color(p.ink_secondary)
+                .hover(|s| s.border_color(p.line_strong))
+        })
+        .child(format!("{:.0}%", value * 100.))
+        .on_click(move |_ev, _window, cx: &mut App| {
+            palette::set_scale(value);
+            cx.refresh_windows();
+        })
 }

@@ -20,6 +20,7 @@ use hakonfig_core::engine::model::{
 use hakonfig_core::engine::model::ProviderPreset;
 
 use crate::logos;
+use crate::palette::px;
 use crate::palette::{self, Palette};
 
 /// Aturan core: `<PROVIDER_ID>_API_KEY`, huruf besar, `-` → `_`.

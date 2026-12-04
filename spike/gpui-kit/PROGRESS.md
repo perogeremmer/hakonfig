@@ -251,6 +251,27 @@ xdotool search --name "spike gpui-kit" | tail -1 | xargs -I{} import -window {} 
   tema bawaan, bukan `ThemeColor` yang ditimpa — hasilnya hitam, bukan maroon.
   Solusi sementara: `palette::brand_button()`.
 
+### 2026-11-23 23:55 · repo · skala tampilan (teks terasa kecil)
+- Masalah (dari pengguna): teks kecil, apalagi kalau dipasang di layar besar.
+  UI native tidak punya zoom CSS, dan 571 ukuran di spike ditulis `px(...)`.
+- Kerja: `palette::px` jadi pembungkus `gpui_kit::px` yang mengalikan skala
+  global (`AtomicU32`, bawaan **1.15**, batas 0.8–2.0). Modul lain cukup
+  menambah `use crate::palette::px;` — import eksplisit menimpa `px` dari
+  prelude, jadi 571 titik ukuran ikut membesar tanpa disentuh satu per satu.
+  Pengaturan dapat pilihan 90/100/115/130/150% (pakai `cx.refresh_windows()`),
+  dan `SPIKE_SCALE` untuk uji tanpa klik.
+- File: `src/palette.rs`, `src/views/settings.rs`, `src/main.rs`, 5 modul lain
+  (satu baris import), `shot.sh`, `README.md`, `FEATURES.md`, `docs/*.png`,
+  `docs/fresh-install/*.png`.
+- Verifikasi: build hijau tanpa warning. Baris sidebar 20 px → 32 px saat skala
+  1.00 → 1.15 (ukur piksel). Klik pil 90% tercatat mengubah skala (uji sementara
+  dengan `eprintln`, sudah dihapus). Koordinat `shot.sh` diukur ulang untuk
+  skala 1.15: gear 1160 28, AKSI 412/473/534, kembali 330 90.
+- Temuan: dengan HOME kosong `list_harnesses` mengembalikan 0 entri, jadi
+  instalasi baru menampilkan kartu "Belum ada harness" + tombol
+  "Tambah harness baru" → picker 4 tool → layar harness. Screenshot fresh
+  karena itu: providers, picker, harness, settings.
+
 ### 2026-11-23 09:10 · repo · navigasi pindah ke kotak provider + ikon cog
 - Masalah (dari pengguna): dua daftar navigasi di kiri (layar + harness) membingungkan,
   dan tombol "+ Tambah provider" / "Tema gelap" memakan ruang top bar.

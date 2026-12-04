@@ -46,6 +46,11 @@ fn main() {
         // SPIKE_DARK=1 memulai aplikasi dalam tema gelap: dipakai skrip
         // screenshot, tidak mengubah perilaku normal.
         let dark = std::env::var_os("SPIKE_DARK").is_some();
+        if let Some(raw) = std::env::var_os("SPIKE_SCALE")
+            && let Ok(v) = raw.to_string_lossy().parse::<f32>()
+        {
+            palette::set_scale(v);
+        }
         cx.set_global(palette::UiPrefs { dark });
         palette::apply_theme(palette::Palette::of(dark), dark, cx);
 

@@ -9,6 +9,7 @@ use gpui_kit::assets::IconName;
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::{Theme, ThemeMode};
 use gpui_kit::*;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 pub const SANS: &str = "Plus Jakarta Sans";
 pub const MONO: &str = "JetBrains Mono";
@@ -99,6 +100,29 @@ impl Palette {
             Self::light()
         }
     }
+}
+
+/// Skala tampilan global. UI native tidak punya "zoom CSS", jadi semua ukuran
+/// di layar dihitung lewat [`px`] dan satu angka inilah pengalinya: teks, jarak,
+/// ikon, dan radius ikut membesar bersamaan.
+///
+/// Default 1.15 karena 13 px terasa kecil di layar 1440p ke atas.
+static SCALE: AtomicU32 = AtomicU32::new(1.15f32.to_bits());
+
+pub fn scale() -> f32 {
+    f32::from_bits(SCALE.load(Ordering::Relaxed))
+}
+
+pub fn set_scale(want: f32) {
+    SCALE.store(want.clamp(0.8, 2.0).to_bits(), Ordering::Relaxed);
+}
+
+/// Pengganti `gpui::px` yang sudah dikali skala tampilan.
+///
+/// Modul yang menulis `use crate::palette::px;` menimpa `px` dari prelude, jadi
+/// tidak ada satu pun ukuran di layar yang lolos dari skala.
+pub fn px(value: f32) -> Pixels {
+    gpui_kit::px(value * scale())
 }
 
 /// Preferensi tampilan. Satu sumber kebenaran untuk tema, dipakai App maupun

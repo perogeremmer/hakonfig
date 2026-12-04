@@ -19,6 +19,7 @@ use hakonfig_core::engine::model::{EditOp, Notice, ProviderSummary};
 
 use crate::data::{catalog, load_all, load_notices, probe_versions, HarnessEntry};
 use crate::logos;
+use crate::palette::px;
 use crate::palette::{self, Palette};
 use crate::state;
 use crate::views::{
