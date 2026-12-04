@@ -263,14 +263,20 @@ xdotool search --name "spike gpui-kit" | tail -1 | xargs -I{} import -window {} 
 - File: `src/palette.rs`, `src/views/settings.rs`, `src/main.rs`, 5 modul lain
   (satu baris import), `shot.sh`, `README.md`, `FEATURES.md`, `docs/*.png`,
   `docs/fresh-install/*.png`.
-- Verifikasi: build hijau tanpa warning. Baris sidebar 20 px → 32 px saat skala
-  1.00 → 1.15 (ukur piksel). Klik pil 90% tercatat mengubah skala (uji sementara
-  dengan `eprintln`, sudah dihapus). Koordinat `shot.sh` diukur ulang untuk
-  skala 1.15: gear 1160 28, AKSI 412/473/534, kembali 330 90.
+- Verifikasi: build hijau tanpa warning. Baris sidebar 20 px → 24 px → 32 px
+  pada skala 0.90 → 1.15 (ukur piksel); klik pil 90% langsung mengubah ukuran.
+  Catatan: pil hanya bisa diklik sekali per posisi karena barisnya ikut mengecil
+  — itu perilaku benar, bukan bug.
+- Rebase: remote `spike/gpui-kit` ternyata sudah maju 17 commit (layar Diff
+  dilebur ke form Tambah, top bar tanpa statistik, Pengaturan diringkas).
+  Commit skala di-rebase ke atasnya; konflik hanya di `settings.rs` (baris
+  skala disisipkan ke kartu Tampilan versi baru) dan `views/diff.rs` (dihapus).
+  Koordinat `shot.sh` diukur ulang untuk tata letak baru: gear 1160 28,
+  AKSI Tambah 400 403, AKSI Riwayat 800 403, kembali 346 90.
 - Temuan: dengan HOME kosong `list_harnesses` mengembalikan 0 entri, jadi
   instalasi baru menampilkan kartu "Belum ada harness" + tombol
   "Tambah harness baru" → picker 4 tool → layar harness. Screenshot fresh
-  karena itu: providers, picker, harness, settings.
+  karena itu: providers, picker, harness, settings (+ `-dark`).
 
 ### 2026-11-23 09:10 · repo · navigasi pindah ke kotak provider + ikon cog
 - Masalah (dari pengguna): dua daftar navigasi di kiri (layar + harness) membingungkan,

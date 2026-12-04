@@ -55,13 +55,15 @@ grab() {
   echo "$path.png"
 }
 
+# Tombol brand (Tambah harness baru) dicari lewat warna isi brand, bukan tebakan.
+BRAND_X=736; BRAND_Y=505
+
 xdotool windowactivate "$WIN"; sleep 0.6
 
 if [ "$FRESH" = 1 ]; then
-  # HOME kosong: belum ada harness sama sekali → kartu onboarding di tengah.
-  # Alurnya: onboarding → picker "Tambah harness baru" → pilih Pi → Pengaturan.
+  # HOME kosong: belum ada harness → kartu onboarding, picker, lalu Pengaturan.
   grab providers
-  click 736 505; grab picker
+  click "$BRAND_X" "$BRAND_Y"; grab picker
   click 600 334; grab harness
   click 1160 28; grab settings
   exit 0
@@ -73,14 +75,12 @@ if [ "$DARK" = 1 ]; then
   exit 0
 fi
 
-# Kotak AKSI di layar Providers: Tambah provider / Diff / Riwayat.
-# Tombol kembali ada di kiri atas setiap layar (330 90).
-click 400 412; grab add-1
+# Kotak AKSI punya dua tombol berdampingan: Tambah provider (kiri, 400 403)
+# dan Riwayat (kanan, 800 403). Tombol kembali tiap layar di (346 90).
+click 400 403; grab add-1
 click 400 300; grab add-2
 click 1130 784; grab add-3
-click 330 90
-click 400 473; grab diff
-click 330 90
-click 400 534; grab history
-click 330 90
+click 346 90
+click 800 403; grab history
+click 346 90
 click 1160 28; grab settings
