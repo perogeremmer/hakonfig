@@ -10,8 +10,17 @@ use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-use crate::palette::px;
 use crate::palette::{self, Palette};
+
+/// Ukuran di halaman ini **tidak** ikut skala tampilan.
+///
+/// Pengaturan adalah panel kontrol skala itu sendiri: kalau tombolnya membesar
+/// bersama teks, posisinya berpindah setiap kali skala diubah dan klik
+/// berikutnya mendarat di ruang kosong — sudah terjadi dan dilaporkan sebagai
+/// "115/130/150 tidak bisa diklik". Jadi halaman ini memakai ukuran mentah.
+fn px(value: f32) -> Pixels {
+    gpui_kit::px(value)
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
 pub enum Lang {
@@ -104,22 +113,19 @@ impl Render for SettingsView {
                         h_flex()
                             .gap(px(5.))
                             .items_center()
-                            .children([0.9f32, 1.0, 1.15, 1.3, 1.5].into_iter().map(|v| {
-                                scale_pill(
-                                    match v as i32 {
-                                        0 => "scale-09",
-                                        1 => "scale-10",
-                                        _ => match (v * 100.) as i32 {
-                                            115 => "scale-115",
-                                            130 => "scale-130",
-                                            _ => "scale-150",
-                                        },
-                                    },
-                                    v,
-                                    (palette::scale() - v).abs() < 0.001,
-                                    &p,
-                                )
-                            })),
+                            .children(
+                                [
+                                    ("scale-90", 0.9f32),
+                                    ("scale-100", 1.0),
+                                    ("scale-115", 1.15),
+                                    ("scale-130", 1.3),
+                                    ("scale-150", 1.5),
+                                ]
+                                .into_iter()
+                                .map(|(id, v)| {
+                                    scale_pill(id, v, (palette::scale() - v).abs() < 0.001, &p)
+                                }),
+                            ),
                     ),
             );
 
@@ -376,7 +382,9 @@ fn lang_pill(
 fn scale_pill(id: &'static str, value: f32, active: bool, p: &Palette) -> Stateful<Div> {
     div()
         .id(id)
-        .px(px(10.))
+        .w(px(54.))
+        .flex()
+        .justify_center()
         .py(px(5.))
         .rounded(px(8.))
         .text_size(px(12.))

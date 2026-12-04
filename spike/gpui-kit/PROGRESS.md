@@ -251,6 +251,27 @@ xdotool search --name "spike gpui-kit" | tail -1 | xargs -I{} import -window {} 
   tema bawaan, bukan `ThemeColor` yang ditimpa — hasilnya hitam, bukan maroon.
   Solusi sementara: `palette::brand_button()`.
 
+### 2026-11-24 01:20 · repo · pil skala 115/130/150 tidak bisa diklik (selesai)
+- Laporan (dari pengguna): setelah catatan skala dihapus, pil 115/130/150 tidak
+  bisa diklik.
+- Diagnosis (bukan tebakan; tiap langkah diukur): handler `on_click` **dipanggil**
+  untuk semua pil kalau halaman baru dibuka (`eprintln` sementara membuktikan
+  `0.9 / 1.0 / 1.15 / 1.3 / 1.5` semuanya masuk). Yang salah adalah **posisi**:
+  seluruh baris pil ikut membesar bersama skala, jadi setelah skala berubah
+  tombolnya bergeser (baris pil y=279 @100% → 293 @115% → 305 @130% → 323 @150%)
+  dan klik berikutnya mendarat di ruang kosong. Uji klik berantai tanpa mengukur
+  ulang posisi: hanya klik pertama yang kena.
+- Perbaikan: halaman **Pengaturan memakai ukuran mentah** (`fn px` lokal =
+  `gpui_kit::px`, tanpa pengali skala). Panel kontrol skala tidak boleh ikut
+  membesar — kalau ikut, tombolnya berpindah tangan di tengah interaksi.
+  Halaman lain tetap memakai `palette::px`. Pil skala juga diberi lebar tetap.
+- Verifikasi: click berantai ala manusia (deteksi posisi dari tangkapan layar
+  tiap langkah) `115 → 130 → 150 → 130 → 115 → 100`, keenamnya masuk. Build
+  hijau, nol warning. Tidak ada `eprintln` yang tertinggal.
+- Pelajaran: kalau sebuah kontrol mengubah skala, kontrol itu sendiri harus
+  dikecualikan dari skala. Ini akan muncul lagi kalau nanti ada pemilih bahasa
+  yang mengubah ukuran font.
+
 ### 2026-11-24 00:40 · repo · kartu Tampilan tanpa catatan skala
 - Masalah (dari pengguna): tulisan "115% · berlaku untuk teks, jarak, dan ikon"
   dan garis pemisah di atasnya dianggap sampah visual.
