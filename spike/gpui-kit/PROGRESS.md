@@ -251,6 +251,17 @@ xdotool search --name "spike gpui-kit" | tail -1 | xargs -I{} import -window {} 
   tema bawaan, bukan `ThemeColor` yang ditimpa — hasilnya hitam, bukan maroon.
   Solusi sementara: `palette::brand_button()`.
 
+### 2026-11-24 00:40 · repo · kartu Tampilan tanpa catatan skala
+- Masalah (dari pengguna): tulisan "115% · berlaku untuk teks, jarak, dan ikon"
+  dan garis pemisah di atasnya dianggap sampah visual.
+- Kerja: baris catatan skala dan `div().h(px(1.)).w_full().bg(p.line)` di kartu
+  Tampilan dihapus; label "Skala tampilan" tetap, langsung diikuti pil
+  90/100/115/130/150%. Field `scale_note` ikut dibuang dari `L`.
+- File: `src/views/settings.rs`, `docs/ui-settings*.png`.
+- Verifikasi: build hijau, nol warning; pita teks kartu Tampilan tinggal
+  judul (229–236), pil tema (257–269), label skala (287–296), pil skala
+  (322–331) — baris catatan dan garis pemisah hilang dari tangkapan layar.
+
 ### 2026-11-23 23:55 · repo · skala tampilan (teks terasa kecil)
 - Masalah (dari pengguna): teks kecil, apalagi kalau dipasang di layar besar.
   UI native tidak punya zoom CSS, dan 571 ukuran di spike ditulis `px(...)`.
