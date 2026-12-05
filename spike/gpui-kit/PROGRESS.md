@@ -251,6 +251,18 @@ xdotool search --name "spike gpui-kit" | tail -1 | xargs -I{} import -window {} 
   tema bawaan, bukan `ThemeColor` yang ditimpa — hasilnya hitam, bukan maroon.
   Solusi sementara: `palette::brand_button()`.
 
+### 2026-11-24 06:00 · repo · kartu Tentang: jarak & teks
+- Masukan: isi kartu Tentang mepet, dan baris "spike GPUI Kit · read-only"
+  harus dihapus.
+- Kerja: teks itu diganti tagline "Penyiapan provider AI untuk harness lokal".
+  Isi kartu dibungkus satu kolom `gap(14)` (sebelumnya menumpuk dengan gap
+  kartu 10 dan tanpa jarak antar blok), deskripsi 13 px / line-height 1.6,
+  kotak privasi padding 14 + gap 10 dengan teks 12.5 / 1.6, pemisah garis
+  sebelum baris Kode sumber, dan link repo jadi tombol setinggi 30 px dengan
+  panah ↗.
+- Verifikasi: build hijau, nol warning; jarak antar blok terukur 11–36 px
+  (sebelumnya berhimpitan), `grep "spike GPUI Kit"` = 0.
+
 ### 2026-11-24 05:35 · repo · logo asli, tombol refresh ikon, sync = ganti
 - Masukan: (a) huruf "H" di badge adalah buatan sendiri — pakai logo asli;
   (b) tombol "Refresh" ganti ikon; (c) saat sync model, daftar model lokal

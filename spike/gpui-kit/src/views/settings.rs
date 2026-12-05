@@ -172,114 +172,125 @@ impl Render for SettingsView {
         // --- Tentang --------------------------------------------------------
         let about = card(&p)
             .child(card_title(l.about, &p))
-            .child(
-                h_flex()
-                    .gap(px(11.))
-                    .items_center()
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .size(px(40.))
-                            .flex_shrink_0()
-                            .rounded(px(11.))
-                            .bg(p.surface_muted)
-                            .border_1()
-                            .border_color(p.line)
-                            .child(crate::logos::mark(cx, dark, 26.)),
-                    )
-                    .child(
-                        v_flex()
-                            .flex_1()
-                            .min_w_0()
-                            .child(
-                                div()
-                                    .text_size(px(palette::type_scale::HEADING))
-                                    .font_weight(FontWeight::BOLD)
-                                    .text_color(p.ink)
-                                    .child("Hakonfig"),
-                            )
-                            .child(
-                                div()
-                                    .truncate()
-                                    .text_size(px(11.5))
-                                    .font_family(palette::MONO)
-                                    .text_color(p.ink_muted)
-                                    .child("spike GPUI Kit · read-only"),
-                            ),
-                    )
-                    .child(chip_text(
-                        format!("v{}", crate::VERSION),
-                        p.neutral_bg,
-                        p.neutral_text,
-                    ))
-                    .child(chip_text("MIT", p.ok_bg, p.ok_text)),
-            )
-            .child(
-                div()
-                    .text_size(px(12.5))
-                    .line_height(relative(1.5))
-                    .text_color(p.ink_secondary)
-                    .child(l.about_what),
-            )
-            // Privasi: dua kalimat terpisah supaya tidak terlewat saat dipindai.
+            // Satu kolom dengan jarak 14 px antar blok. Sebelumnya semuanya
+            // menempel karena gap kartu cuma 10 dan tiap blok tidak punya
+            // jarak sendiri-sendiri.
             .child(
                 v_flex()
-                    .gap(px(8.))
-                    .p(px(12.))
-                    .rounded(px(10.))
-                    .bg(p.ok_bg)
+                    .gap(px(14.))
                     .child(
                         h_flex()
-                            .gap(px(8.))
+                            .gap(px(12.))
                             .items_center()
                             .child(
                                 div()
-                                    .text_size(px(11.))
-                                    .font_family(palette::MONO)
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .size(px(42.))
+                                    .flex_shrink_0()
+                                    .rounded(px(12.))
+                                    .bg(p.surface_muted)
+                                    .border_1()
+                                    .border_color(p.line)
+                                    .child(crate::logos::mark(cx, dark, 27.)),
+                            )
+                            .child(
+                                v_flex()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .gap(px(3.))
+                                    .child(
+                                        div()
+                                            .text_size(px(16.))
+                                            .font_weight(FontWeight::BOLD)
+                                            .text_color(p.ink)
+                                            .child("Hakonfig"),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_size(px(11.5))
+                                            .text_color(p.ink_muted)
+                                            .child("Penyiapan provider AI untuk harness lokal"),
+                                    ),
+                            )
+                            .child(chip_text(
+                                format!("v{}", crate::VERSION),
+                                p.neutral_bg,
+                                p.neutral_text,
+                            ))
+                            .child(chip_text("MIT", p.ok_bg, p.ok_text)),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(13.))
+                            .line_height(relative(1.6))
+                            .text_color(p.ink_secondary)
+                            .child(l.about_what),
+                    )
+                    // Privasi: kalimat dipisah jadi blok terpisah supaya terbaca,
+                    // bukan satu paragraf padat.
+                    .child(
+                        v_flex()
+                            .gap(px(10.))
+                            .p(px(14.))
+                            .rounded(px(11.))
+                            .bg(p.ok_bg)
+                            .child(
+                                div()
+                                    .text_size(px(10.5))
                                     .font_weight(FontWeight::BOLD)
                                     .text_color(p.ok_text)
                                     .child("PRIVASI"),
                             )
+                            .child(
+                                div()
+                                    .text_size(px(12.5))
+                                    .line_height(relative(1.6))
+                                    .text_color(p.ok_text)
+                                    .child(l.about_privacy),
+                            )
+                            .child(
+                                div()
+                                    .text_size(px(12.5))
+                                    .line_height(relative(1.6))
+                                    .text_color(p.ok_text)
+                                    .child(l.about_local),
+                            ),
                     )
+                    .child(div().h(px(1.)).w_full().bg(p.line))
                     .child(
-                        div()
-                            .text_size(px(12.))
-                            .line_height(relative(1.45))
-                            .text_color(p.ok_text)
-                            .child(l.about_privacy),
-                    )
-                    .child(
-                        div()
-                            .text_size(px(12.))
-                            .line_height(relative(1.45))
-                            .text_color(p.ok_text)
-                            .child(l.about_local),
-                    ),
-            )
-            .child(
-                h_flex()
-                    .gap(px(8.))
-                    .items_center()
-                    .child(row_label(l.about_source, &p))
-                    .child(div().flex_1())
-                    .child(
-                        div()
-                            .id("repo-link")
-                            .px(px(8.))
-                            .py(px(3.))
-                            .rounded(px(7.))
-                            .bg(p.surface_muted)
-                            .text_size(px(11.5))
-                            .font_family(palette::MONO)
-                            .text_color(p.brand_text)
-                            .cursor_pointer()
-                            .hover(|s| s.bg(p.brand_soft))
-                            .child(crate::REPO)
-                            .on_click(|_, _, _| {
-                                open_url("https://github.com/perogeremmer/hakonfig")
-                            }),
+                        h_flex()
+                            .gap(px(10.))
+                            .items_center()
+                            .child(
+                                div()
+                                    .text_size(px(12.5))
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .text_color(p.ink)
+                                    .child(l.about_source),
+                            )
+                            .child(div().flex_1())
+                            .child(
+                                h_flex()
+                                    .id("repo-link")
+                                    .gap(px(6.))
+                                    .px(px(10.))
+                                    .h(px(30.))
+                                    .items_center()
+                                    .rounded(px(8.))
+                                    .bg(p.surface_muted)
+                                    .text_size(px(11.5))
+                                    .font_family(palette::MONO)
+                                    .text_color(p.brand_text)
+                                    .cursor_pointer()
+                                    .hover(|s| s.bg(p.brand_soft))
+                                    .child(crate::REPO)
+                                    .child("↗")
+                                    .on_click(|_, _, _| {
+                                        open_url("https://github.com/perogeremmer/hakonfig")
+                                    }),
+                            ),
                     ),
             );
 
