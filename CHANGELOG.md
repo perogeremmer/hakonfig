@@ -6,6 +6,36 @@ file oleh `scripts/version.mjs`.
 
 ## [Unreleased]
 
+## [1.0.0]
+
+### Added
+
+- **UI native berbasis GPUI Kit** (`spike/gpui-kit`): seluruh layar Hakonfig
+  (Providers, Tambah/Edit provider, Riwayat backup, Pengaturan) dirender native
+  Rust, memakai `hakonfig_core` yang sama tanpa IPC, tanpa serde DTO, dan tanpa
+  perubahan satu baris pun di core.
+- Skala tampilan 90–150% (bawaan 115%) yang mengalikan teks, jarak, ikon, dan
+  radius sekaligus.
+- Pilihan bahasa Indonesia/English untuk seluruh UI.
+- Panel ringkasan harness (provider, key, model, berkas config) dan daftar
+  provider yang belum punya key.
+- Halaman Tentang menjelaskan cakupan aplikasi, tautan repo, dan pernyataan
+  privasi: API key tidak dibaca isinya dan tidak dikirim ke mana pun.
+
+### Changed
+
+- Identitas visual: mark Hakonfig asli (bukan monogram), tipografi lima tingkat
+  dengan jarak baris longgar, kartu dan tombol berukuran konsisten, serta
+  slogan "Set up the AI Provider your harness doesn't ship with".
+
+### Fixed
+
+- Kartu berkas config tidak lagi kosong di OMP (hanya role `models` yang
+  disembunyikan; `settings.json` tetap tampil).
+- Sync model kini menggantikan daftar lama, bukan menambah di belakangnya.
+- Pil skala tampilan bisa diklik ulang (panel kontrol skala tidak ikut diskalakan).
+
+
 ## [0.7.5]
 
 ### Added
