@@ -43,18 +43,34 @@ during this scan.
 
 ### 3. Add a provider in three steps
 
-1. Open a tool (for example **Pi**), pick **+ Add provider**.
-2. Choose a provider card, paste your API key, press **Test & find models**.
-3. Tick the models you want, press **Add N models**, review the diff, then **Apply changes**.
+1. Pick a tool in the left sidebar (for example **Pi**).
+2. In the **Actions** card, choose **Add provider**, then pick a provider preset.
+3. Paste your API key, let the app fetch models, choose the ones you want, review the
+   diff, then **Apply changes**.
 
 Hakonfig writes the files, keeps a backup of the previous version, and shows the result
-in the tool's provider list. To undo, open **History** and restore a backup.
+in the tool's provider list. To undo, open **History** and restore a backup. The gear in
+the top-right corner opens **Settings**: theme, display scale, language, and About.
 
 | Step | What it looks like |
 |---|---|
-| Choose your tool | ![Home](docs/screenshots/home.png) |
-| Pick a provider | ![Add a provider](docs/screenshots/add.png) |
+| Choose your tool | ![Choose a harness](docs/screenshots/home.png) |
+| Add a provider | ![Add a provider](docs/screenshots/add.png) |
 | Manage providers | ![Providers](docs/screenshots/providers.png) |
+| Undo from a backup | ![History](docs/screenshots/history.png) |
+| Theme, scale, language | ![Settings](docs/screenshots/settings.png) |
+| Dark theme | ![Dark theme](docs/screenshots/dark.png) |
+
+## What 1.0.0 adds
+
+- **Native UI.** Every screen is rendered by Rust through GPUI Kit: providers, add/edit
+  provider, history, and settings. No webview, no IPC layer, no serde DTOs between the
+  engine and the UI; the core crate is used unchanged.
+- **Display scale built in.** 90/100/115/130/150%, applied to text, spacing and icons at
+  once. The scale control itself stays unscaled so it does not move under the pointer.
+- **English and Bahasa Indonesia everywhere**, not just the settings page.
+- **Privacy stated in the app.** The About card explains that Hakonfig never reads the
+  contents of your API key and never sends it anywhere: everything stays local.
 
 ## What it does
 
@@ -66,9 +82,11 @@ the diff, write it.
 Hakonfig is **not** a proxy or a gateway, and it never stores your keys in its own place.
 It only writes to the files your tools already read.
 
-- **Stack:** Tauri v2 (Rust) + HTML + Tailwind CSS v4 + vanilla JS, no frontend framework
-- **UI:** Plus Jakarta Sans bundled locally, light and dark themes, English + Bahasa Indonesia,
-  display scale that survives HiDPI screens (auto, 90-150%, Ctrl +/-)
+- **Stack:** Rust engine (`crates/core`) with two front ends: a **native UI** on
+  GPUI Kit (1.0.0) and the original Tauri v2 + HTML + Tailwind CSS v4 + vanilla JS UI.
+  Neither front end talks to a server, and the engine has no Tauri dependency.
+- **UI:** Plus Jakarta Sans bundled locally, light and dark themes, English + Bahasa Indonesia
+  across every screen, display scale 90-150% (115% default) that also survives HiDPI
 - **CLI:** `hakonfig-cli`, the same engine without a GUI, for servers and scripts
 - **Tests:** 249 offline tests (198 Rust + 51 JS), no network required
 - **License:** [MIT](LICENSE), free to use, modify, and redistribute
@@ -330,6 +348,18 @@ bun run dev     # build CSS, then start the app in dev mode
 
 `bun run dev` runs `bun run css` first (Tailwind to `web/styles.css`), then `tauri dev`.
 
+Native UI (GPUI Kit) has its own crate and toolchain:
+
+```bash
+cd spike/gpui-kit
+cargo run --release      # needs Rust 1.95+ (see rust-toolchain.toml)
+./shot.sh                # regenerate docs/screenshots from the running app
+```
+
+It reuses `crates/core` through `hakonfig_core::api` and never reimplements config logic.
+Linux needs `libxcb` and `libxkbcommon-x11`; `build.rs` in that crate provides a local link
+when the dev package is missing.
+
 ### Edit loop you should know about
 
 Tauri **embeds the `web/` assets at compile time**, so there is no hot reload:
@@ -526,6 +556,7 @@ hakonfig/
 │   └── tauri.conf.json
 ├── docs/UI-CONTRACT.md           # command and type contract between UI and Rust
 ├── docs/CLI.md                   # CLI command reference, JSON schemas, doctor
+├── spike/gpui-kit/               # native UI on GPUI Kit (1.0.0), reads the same core
 ├── docs/screenshots/             # README images
 ├── scripts/sync-logos.mjs        # regenerates logo-index.js
 ├── scripts/version.mjs           # single source of truth for the version number
