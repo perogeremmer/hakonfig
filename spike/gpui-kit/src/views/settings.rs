@@ -40,6 +40,8 @@ struct L {
     language: &'static str,
     about: &'static str,
     about_source: &'static str,
+    about_tagline: &'static str,
+    about_privacy_label: &'static str,
     about_what: &'static str,
     about_privacy: &'static str,
     about_local: &'static str,
@@ -58,6 +60,8 @@ impl Lang {
                 language: "Bahasa",
                 about: "Tentang",
                 about_source: "Kode sumber",
+                about_tagline: "Penyiapan provider AI untuk harness lokal",
+                about_privacy_label: "PRIVASI",
                 about_what: "Hakonfig mengatur provider AI untuk tool seperti Pi, OMP, \
                              OpenCode, dan Hermes: tambah provider, isi key, pilih model, \
                              dan lihat perubahan config sebelum disimpan.",
@@ -78,6 +82,8 @@ impl Lang {
                 language: "Language",
                 about: "About",
                 about_source: "Source code",
+                about_tagline: "AI provider setup for your local harness",
+                about_privacy_label: "PRIVACY",
                 about_what: "Hakonfig sets up AI providers for tools like Pi, OMP, \
                              OpenCode, and Hermes: add a provider, enter the key, pick \
                              models, and review the config diff before saving.",
@@ -211,7 +217,7 @@ impl Render for SettingsView {
                                         div()
                                             .text_size(px(11.5))
                                             .text_color(p.ink_muted)
-                                            .child("Penyiapan provider AI untuk harness lokal"),
+                                            .child(l.about_tagline),
                                     ),
                             )
                             .child(chip_text(
@@ -241,7 +247,7 @@ impl Render for SettingsView {
                                     .text_size(px(10.5))
                                     .font_weight(FontWeight::BOLD)
                                     .text_color(p.ok_text)
-                                    .child("PRIVASI"),
+                                    .child(l.about_privacy_label),
                             )
                             .child(
                                 div()
