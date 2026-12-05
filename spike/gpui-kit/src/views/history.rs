@@ -94,7 +94,7 @@ impl Render for HistoryView {
                     .p(px(12.))
                     .text_size(px(12.))
                     .text_color(p.ink_muted)
-                    .child("Membaca backup…"),
+                    .child(crate::i18n::tr(cx, "Membaca backup…")),
             );
         }
         if !self.loading && count == 0 && self.error.is_none() {
@@ -107,13 +107,13 @@ impl Render for HistoryView {
                         div()
                             .text_size(px(13.))
                             .font_weight(FontWeight::MEDIUM)
-                            .child("Belum ada backup"),
+                            .child(crate::i18n::tr(cx, "Belum ada backup")),
                     )
                     .child(
                         div()
                             .text_size(px(11.5))
                             .text_color(p.ink_muted)
-                            .child("Backup dibuat otomatis setiap kali Hakonfig menulis config."),
+                            .child(crate::i18n::tr(cx, "Backup dibuat otomatis setiap kali Hakonfig menulis config.")),
                     ),
             );
         }
@@ -133,7 +133,7 @@ impl Render for HistoryView {
                 h_flex()
                     .gap(px(10.))
                     .items_center()
-                    .child(palette::kicker("RIWAYAT"))
+                    .child(palette::kicker(crate::i18n::tr(cx, "RIWAYAT")))
                     .child(div().flex_1())
                     .child(
                         div()
@@ -151,7 +151,7 @@ impl Render for HistoryView {
                             .text_color(p.ink_secondary)
                             .cursor_pointer()
                             .hover(|s| s.bg(p.surface_muted).border_color(p.line_strong))
-                            .child("Muat ulang")
+                            .child(crate::i18n::tr(cx, "Muat ulang"))
                             .on_click(cx.listener(|this, _, _, cx| this.reload(cx))),
                     ),
             )
@@ -160,8 +160,8 @@ impl Render for HistoryView {
                     .gap(px(12.))
                     .items_center()
                     .child(palette::screen_head(
-                        "Backup",
-                        &format!("{count} backup tersimpan · tiap penulisan config membuat satu"),
+                        crate::i18n::tr(cx, "Backup"),
+                        &format!("{count} {} · {}", crate::i18n::tr(cx, "backup tersimpan"), crate::i18n::tr(cx, "tiap penulisan config membuat satu")),
                         &p,
                     ))
                     .child(div().flex_1()),
@@ -178,7 +178,7 @@ impl Render for HistoryView {
                 div()
                     .text_size(px(10.5))
                     .text_color(p.ink_muted)
-                    .child("Spike read-only — tombol Restore tidak menulis apa pun."),
+                    .child(crate::i18n::tr(cx, "Restore tidak menulis apa pun.")),
             )
     }
 }
@@ -242,11 +242,11 @@ impl HistoryView {
                                 div()
                                     .text_size(px(11.5))
                                     .text_color(p.ink_muted)
-                                    .child(format!("{} berkas", files_count)),
+                                    .child(format!("{} {}", files_count, crate::i18n::tr(cx, "berkas"))),
                             )
                             .when(missing > 0, |s| {
                                 s.child(palette::chip(
-                                    format!("{} hilang", missing),
+                                    format!("{} {}", missing, crate::i18n::tr(cx, "hilang")),
                                     p.warn_bg,
                                     p.warn_text,
                                 ))
@@ -303,8 +303,9 @@ impl HistoryView {
         p: Palette,
     ) {
         let id = id.to_string();
+        let title = crate::i18n::tr(cx, "Restore backup (belum aktif)");
         window.open_dialog(cx, move |dialog, _, _| {
-            dialog.title("Restore backup (belum aktif)").child(
+            dialog.title(title).child(
                 v_flex()
                     .gap(px(6.))
                     .child(

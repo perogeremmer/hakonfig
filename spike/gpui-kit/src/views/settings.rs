@@ -22,12 +22,7 @@ fn px(value: f32) -> Pixels {
     gpui_kit::px(value)
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Default)]
-pub enum Lang {
-    #[default]
-    Id,
-    En,
-}
+pub use crate::i18n::Lang;
 
 /// Label halaman Pengaturan per bahasa.
 struct L {
@@ -97,16 +92,14 @@ impl Lang {
     }
 }
 
-pub struct SettingsView {
-    /// Bahasa label halaman ini (lokal, bukan i18n global).
-    pub lang: Lang,
-}
+/// Halaman Pengaturan tidak menyimpan bahasa sendiri: pilihan bahasa adalah
+/// global (`i18n`), supaya seluruh aplikasi ikut berubah, bukan hanya halaman
+/// ini.
+pub struct SettingsView;
 
 impl SettingsView {
     pub fn new(_window: &mut Window, _cx: &mut Context<Self>) -> Self {
-        Self {
-            lang: Lang::default(),
-        }
+        Self
     }
 }
 
@@ -114,7 +107,8 @@ impl Render for SettingsView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p: Palette = palette::palette(cx);
         let dark = palette::dark(cx);
-        let l = self.lang.t();
+        let lang = crate::i18n::lang(cx);
+        let l = lang.t();
 
         // --- Tampilan -------------------------------------------------------
         let appearance = card(&p)
@@ -160,7 +154,7 @@ impl Render for SettingsView {
                     .child(lang_pill(
                         "set-lang-id",
                         "Indonesia",
-                        self.lang == Lang::Id,
+                        lang == Lang::Id,
                         Lang::Id,
                         &p,
                         cx,
@@ -168,7 +162,7 @@ impl Render for SettingsView {
                     .child(lang_pill(
                         "set-lang-en",
                         "English",
-                        self.lang == Lang::En,
+                        lang == Lang::En,
                         Lang::En,
                         &p,
                         cx,
@@ -426,11 +420,9 @@ fn lang_pill(
                 .hover(|s| s.border_color(p.line_strong))
         })
         .child(label)
-        .on_click(cx.listener(move |this, _, _, cx| {
-            if this.lang != lang {
-                this.lang = lang;
-                cx.notify();
-            }
+        .on_click(cx.listener(move |_this, _, _, cx| {
+            crate::i18n::set_lang(lang, cx);
+            cx.notify();
         }))
 }
 

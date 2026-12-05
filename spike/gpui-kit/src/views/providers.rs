@@ -29,6 +29,11 @@ pub enum Filter {
 }
 
 impl Filter {
+    /// Label tampilan sesuai bahasa aktif.
+    pub fn label_in(self, cx: &impl AppContext) -> &'static str {
+        crate::i18n::tr(cx, self.label())
+    }
+
     pub fn label(self) -> &'static str {
         match self {
             Filter::All => "Semua",
@@ -85,7 +90,7 @@ pub fn render(app: &App, p: &Palette, cx: &mut Context<App>) -> impl IntoElement
                         div()
                             .text_size(px(18.))
                             .font_weight(FontWeight::BOLD)
-                            .child("Belum ada harness"),
+                            .child(crate::i18n::tr(cx, "Belum ada harness")),
                     )
                     .child(
                         div()
@@ -104,7 +109,7 @@ pub fn render(app: &App, p: &Palette, cx: &mut Context<App>) -> impl IntoElement
                                 palette::brand_button(
                                     p,
                                     "empty-add-harness",
-                                    "Tambah harness baru",
+                                    crate::i18n::tr(cx, "Tambah harness baru"),
                                 )
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.open_picker(cx)
@@ -115,7 +120,7 @@ pub fn render(app: &App, p: &Palette, cx: &mut Context<App>) -> impl IntoElement
                         div()
                             .text_size(px(10.5))
                             .text_color(p.ink_muted)
-                            .child("Tool yang sudah punya config terdeteksi otomatis."),
+                            .child(crate::i18n::tr(cx, "Tool yang sudah punya config terdeteksi otomatis.")),
                     ),
             );
     }
@@ -133,7 +138,7 @@ pub fn render(app: &App, p: &Palette, cx: &mut Context<App>) -> impl IntoElement
                         div()
                             .text_size(px(15.))
                             .font_weight(FontWeight::SEMIBOLD)
-                            .child("Membaca konfigurasi harness…"),
+                            .child(crate::i18n::tr(cx, "Membaca konfigurasi harness…")),
                     ),
             );
     };
@@ -195,7 +200,7 @@ pub fn render(app: &App, p: &Palette, cx: &mut Context<App>) -> impl IntoElement
                                         "{} · {}",
                                         notice.provider,
                                         notice.fix.clone().unwrap_or_else(|| {
-                                            "perlu dibereskan manual".into()
+                                            crate::i18n::tr(cx, "perlu dibereskan manual").into()
                                         })
                                     )),
                             ),
@@ -219,14 +224,14 @@ pub fn render(app: &App, p: &Palette, cx: &mut Context<App>) -> impl IntoElement
                                 .text_size(px(9.5))
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .text_color(p.warn_text)
-                                .child(format!("{} TEMUAN", app.notices.len())),
+                                .child(format!("{} {}", app.notices.len(), crate::i18n::tr(cx, "TEMUAN"))),
                         )
                         .child(div().flex_1())
                         .child(
                             div()
                                 .text_size(px(9.5))
                                 .text_color(p.warn_text)
-                                .child("aksi perbaikan belum aktif di spike"),
+                                .child(crate::i18n::tr(cx, "aksi perbaikan belum aktif di spike")),
                         ),
                 )
                 .child(list),
@@ -293,7 +298,7 @@ pub fn render(app: &App, p: &Palette, cx: &mut Context<App>) -> impl IntoElement
                         .text_color(p.ink_secondary)
                         .hover(|s| s.border_color(p.line_strong))
                 })
-                .child(filter.label())
+                .child(filter.label_in(cx))
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.filter = filter;
                     cx.notify();
@@ -315,9 +320,9 @@ pub fn render(app: &App, p: &Palette, cx: &mut Context<App>) -> impl IntoElement
                         .text_size(px(palette::type_scale::BODY))
                         .font_weight(FontWeight::MEDIUM)
                         .child(if app.query_text.trim().is_empty() {
-                            "Belum ada provider di harness ini."
+                            crate::i18n::tr(cx, "Belum ada provider di harness ini.")
                         } else {
-                            "Tidak ada provider yang cocok."
+                            crate::i18n::tr(cx, "Tidak ada provider yang cocok.")
                         }),
                 )
                 .child(
@@ -325,9 +330,9 @@ pub fn render(app: &App, p: &Palette, cx: &mut Context<App>) -> impl IntoElement
                         .text_size(px(11.5))
                         .text_color(p.ink_muted)
                         .child(if app.query_text.trim().is_empty() {
-                            "Tambahkan provider lewat form tiga langkah."
+                            crate::i18n::tr(cx, "Tambahkan provider lewat form tiga langkah.")
                         } else {
-                            "Coba kata kunci lain, misalnya nama provider."
+                            crate::i18n::tr(cx, "Coba kata kunci lain, misalnya nama provider.")
                         }),
                 ),
         );
@@ -345,7 +350,7 @@ pub fn render(app: &App, p: &Palette, cx: &mut Context<App>) -> impl IntoElement
             .items_center()
             .text_size(px(10.5))
             .text_color(p.ink_muted)
-            .child("Setiap perubahan menulis config dan membuat backup otomatis."),
+            .child(crate::i18n::tr(cx, "Setiap perubahan menulis config dan membuat backup otomatis.")),
     );
 
     // Seluruh halaman yang menggulir. Sebelumnya hanya grid provider yang
@@ -386,8 +391,8 @@ fn actions_card(_app: &App, p: &Palette, cx: &mut Context<App>) -> impl IntoElem
         (
             Nav::Add,
             IconName::Plus,
-            "Tambah provider",
-            "provider baru untuk harness ini",
+            crate::i18n::tr(cx, "Tambah provider"),
+            crate::i18n::tr(cx, "provider baru untuk harness ini"),
         ),
         (
             Nav::History,
@@ -416,7 +421,7 @@ fn actions_card(_app: &App, p: &Palette, cx: &mut Context<App>) -> impl IntoElem
                     div()
                         .text_size(px(11.5))
                         .text_color(p.ink_muted)
-                        .child("Tambah provider dan riwayat backup"),
+                        .child(crate::i18n::tr(cx, "Tambah provider dan riwayat backup")),
                 ),
         );
 
@@ -554,7 +559,7 @@ fn harness_header(
                                     .bg(p.warn_bg)
                                     .text_color(p.warn_text)
                                     .text_size(px(10.5))
-                                    .child("eksperimental"),
+                                    .child(crate::i18n::tr(cx, "eksperimental")),
                             )
                         }),
                 )
@@ -605,7 +610,7 @@ fn harness_header(
 fn config_files_card(
     entry: &HarnessEntry,
     p: &Palette,
-    _cx: &mut Context<App>,
+    cx: &mut Context<App>,
 ) -> impl IntoElement {
     let files = entry
         .snapshot
@@ -669,11 +674,11 @@ fn config_files_card(
                             .bg(p.warn_bg)
                             .text_color(p.warn_text)
                             .text_size(px(9.))
-                            .child("kredensial"),
+                            .child(crate::i18n::tr(cx, "kredensial")),
                     )
                 })
                 .child(palette::chip(
-                    if file.exists { "ada" } else { "belum ada" },
+                    if file.exists { crate::i18n::tr(cx, "ada") } else { crate::i18n::tr(cx, "belum ada") },
                     if file.exists { p.ok_bg } else { p.neutral_bg },
                     if file.exists { p.ok_text } else { p.neutral_text },
                 ))
@@ -704,7 +709,7 @@ fn config_files_card(
                 .px(px(2.))
                 .gap(px(10.))
                 .items_center()
-                .child(palette::kicker("BERKAS CONFIG")),
+                .child(palette::kicker(crate::i18n::tr(cx, "BERKAS CONFIG"))),
         )
         .child(rows)
 }
@@ -776,7 +781,7 @@ fn default_model_card(
                         div()
                             .text_size(px(11.5))
                             .text_color(p.ink_muted)
-                            .child("Belum diatur — pilih model yang dipakai harness."),
+                            .child(crate::i18n::tr(cx, "Belum diatur — pilih model yang dipakai harness.")),
                     )
                 })
                 .child(div().flex_1())
@@ -784,7 +789,7 @@ fn default_model_card(
                     palette::soft_button(
                         p,
                         "default-change",
-                        if has_default { "Ganti" } else { "Pilih" },
+                        if has_default { crate::i18n::tr(cx, "Ganti") } else { crate::i18n::tr(cx, "Pilih") },
                     )
                     .on_click(cx.listener(|this, _, window, cx| {
                         this.open_model_picker(None, window, cx)
@@ -815,9 +820,9 @@ fn provider_card(
             p.neutral_text,
         )
     } else if provider.has_key {
-        ("✓ key tersimpan".to_string(), p.ok_bg, p.ok_text)
+        (crate::i18n::tr(cx, "✓ key tersimpan").to_string(), p.ok_bg, p.ok_text)
     } else {
-        ("tanpa key".to_string(), p.neutral_bg, p.neutral_text)
+        (crate::i18n::tr(cx, "tanpa key").to_string(), p.neutral_bg, p.neutral_text)
     };
 
     v_flex()
@@ -871,7 +876,7 @@ fn provider_card(
                                             .bg(p.neutral_bg)
                                             .text_color(p.neutral_text)
                                             .text_size(px(9.5))
-                                            .child("nonaktif"),
+                                            .child(crate::i18n::tr(cx, "nonaktif")),
                                     )
                                 }),
                         )
@@ -940,7 +945,7 @@ fn provider_card(
                     div()
                         .text_size(px(10.5))
                         .text_color(p.ink_secondary)
-                        .child(format!("{} model", provider.models.len())),
+                        .child(format!("{} {}", provider.models.len(), crate::i18n::tr(cx, "model"))),
                 )
                 .child(div().flex_1())
                 .child(
@@ -993,7 +998,7 @@ fn provider_card(
                         .pl(px(10.))
                         .text_size(px(10.5))
                         .text_color(p.ink_muted)
-                        .child(format!("+{rest} model lain")),
+                        .child(format!("+{rest} {}", crate::i18n::tr(cx, "model lain"))),
                 );
             }
             s.child(list)

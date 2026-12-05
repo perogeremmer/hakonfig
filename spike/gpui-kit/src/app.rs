@@ -52,6 +52,11 @@ impl Nav {
         }
     }
 
+    /// Label untuk tampilan (mengikuti bahasa aktif).
+    pub fn label_in(self, cx: &impl AppContext) -> &'static str {
+        crate::i18n::tr(cx, self.label())
+    }
+
     #[allow(dead_code)] // dipakai view lain untuk id elemen
     pub fn slug(self) -> &'static str {
         match self {
@@ -367,7 +372,7 @@ impl App {
                 this.load_ms = ms;
                 this.data_ready_ms = PROCESS_START.get().map(|s| s.elapsed().as_millis());
                 this.selected = this.selected.min(this.entries.len().saturating_sub(1));
-                this.toast = Some(format!("Config dibaca ulang · {} ms", this.load_ms));
+                this.toast = Some(format!("{} · {} ms", crate::i18n::tr(cx, "Config dibaca ulang"), this.load_ms));
                 this.sync_views(cx);
                 cx.notify();
             })
@@ -431,15 +436,15 @@ impl App {
             this.update(cx, |this, cx| match result {
                 Ok(applied) => {
                     let mut message =
-                        format!("{success} · {} file ditulis", applied.files_written.len());
+                        format!("{success} · {} {}", applied.files_written.len(), crate::i18n::tr(cx, "file ditulis"));
                     if !applied.warnings.is_empty() {
-                        message.push_str(&format!(" · {} peringatan", applied.warnings.len()));
+                        message.push_str(&format!(" · {} {}", applied.warnings.len(), crate::i18n::tr(cx, "peringatan")));
                     }
                     this.toast = Some(message);
                     this.reload(cx);
                 }
                 Err(error) => {
-                    this.toast = Some(format!("Gagal: {error}"));
+                    this.toast = Some(format!("{}: {error}", crate::i18n::tr(cx, "Gagal")));
                     cx.notify();
                 }
             })
@@ -569,7 +574,7 @@ impl App {
                 );
             }
             4 => {
-                let title = format!("Lupakan kredensial {}", provider.name);
+                let title = format!("{} {}", crate::i18n::tr(cx, "Lupakan kredensial"), provider.name);
                 let body = format!(
                     "Kredensial tersimpan untuk `{}` akan dihapus. Harness berhenti \
                      menawarkan provider ini bila tidak ada sumber key lain. File \
@@ -583,12 +588,12 @@ impl App {
                     EditOp::ForgetKey {
                         provider_id: provider.id.clone(),
                     },
-                    "Kredensial dilupakan",
+                    crate::i18n::tr(cx, "Kredensial dilupakan"),
                     cx,
                 );
             }
             5 => {
-                let title = format!("Hapus {}", provider.name);
+                let title = format!("{} {}", crate::i18n::tr(cx, "Hapus"), provider.name);
                 let body = format!(
                     "Entry provider `{}` beserta modelnya akan dihapus dari config. \
                      Backup dibuat sebelum penulisan.",
@@ -601,7 +606,7 @@ impl App {
                     EditOp::Remove {
                         provider_id: provider.id.clone(),
                     },
-                    "Provider dihapus",
+                    crate::i18n::tr(cx, "Provider dihapus"),
                     cx,
                 );
             }
@@ -715,7 +720,7 @@ impl App {
                     .text_size(px(13.))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(p.ink)
-                    .child(self.nav.label()),
+                    .child(self.nav.label_in(cx)),
             )
             .child(div().flex_1())
     }
@@ -836,7 +841,7 @@ impl App {
                                             entry.provider_count, entry.connected_count
                                         )
                                     } else {
-                                        "belum terpasang".to_string()
+                                        crate::i18n::tr(cx, "belum terpasang").to_string()
                                     }),
                             ),
                     )
@@ -883,14 +888,14 @@ impl App {
                     div()
                         .text_size(px(12.5))
                         .font_weight(FontWeight::SEMIBOLD)
-                        .child("Belum ada harness"),
+                        .child(crate::i18n::tr(cx, "Belum ada harness")),
                 )
                 .child(
                     div()
                         .text_size(px(10.5))
                         .text_color(p.ink_muted)
                         .text_center()
-                        .child("Pilih tool yang mau diatur lewat tombol di bawah."),
+                        .child(crate::i18n::tr(cx, "Pilih tool yang mau diatur lewat tombol di bawah.")),
                 )
                 .into_any_element()
         } else {
@@ -942,7 +947,7 @@ impl App {
                     .cursor_pointer()
                     .hover(|s| s.bg(p.surface).border_color(p.brand))
                     .child(IconName::Plus)
-                    .child("Tambah harness baru")
+                    .child(crate::i18n::tr(cx, "Tambah harness baru"))
                     .on_click(cx.listener(|this, _, _, cx| this.open_picker(cx))),
             )
             .child(
@@ -986,7 +991,7 @@ impl App {
     /// situ) padahal informasinya tersedia: jumlah provider, key, model, dan
     /// lokasi config. Sekarang ruang kosong itu dipakai untuk hal yang
     /// benar-benar membantu, bukan decoration.
-    fn sidebar_summary(&self, p: &Palette, _cx: &mut Context<Self>) -> impl IntoElement {
+    fn sidebar_summary(&self, p: &Palette, cx: &mut Context<Self>) -> impl IntoElement {
         let Some(entry) = self.active() else {
             return div().into_any_element();
         };
@@ -1104,7 +1109,7 @@ impl App {
                                         .text_size(px(11.5))
                                         .font_weight(FontWeight::SEMIBOLD)
                                         .text_color(p.warn_text)
-                                        .child("Perlu key"),
+                                        .child(crate::i18n::tr(cx, "Perlu key")),
                                 )
                                 .child(div().flex_1())
                                 .child(
@@ -1162,7 +1167,7 @@ impl App {
                     .text_size(px(10.5))
                     .line_height(relative(1.4))
                     .text_color(p.ink_muted)
-                    .child("Perubahan menulis config dan membuat backup otomatis."),
+                    .child(crate::i18n::tr(cx, "Perubahan menulis config dan membuat backup otomatis.")),
             )
             .into_any_element()
     }
@@ -1185,7 +1190,7 @@ impl App {
             } else if info.installed {
                 ("terpasang", p.ok_bg, p.ok_text)
             } else {
-                ("belum terpasang", p.neutral_bg, p.neutral_text)
+                (crate::i18n::tr(cx, "belum terpasang"), p.neutral_bg, p.neutral_text)
             };
 
             options = options.child(
@@ -1236,7 +1241,7 @@ impl App {
                                                 .bg(p.warn_bg)
                                                 .text_color(p.warn_text)
                                                 .text_size(px(9.5))
-                                                .child("eksperimental"),
+                                                .child(crate::i18n::tr(cx, "eksperimental")),
                                         )
                                     }),
                             )
@@ -1291,7 +1296,7 @@ impl App {
                                         div()
                                             .text_size(px(14.))
                                             .font_weight(FontWeight::BOLD)
-                                            .child("Tambah harness baru"),
+                                            .child(crate::i18n::tr(cx, "Tambah harness baru")),
                                     )
                                     .child(
                                         div()
@@ -1432,20 +1437,20 @@ impl App {
                         div()
                             .text_size(px(12.5))
                             .font_weight(FontWeight::MEDIUM)
-                            .child("Tidak ada model yang cocok."),
+                            .child(crate::i18n::tr(cx, "Tidak ada model yang cocok.")),
                     )
                     .child(
                         div()
                             .text_size(px(10.5))
                             .text_color(p.ink_muted)
-                            .child("Kosongkan pencarian atau pilih provider lain."),
+                            .child(crate::i18n::tr(cx, "Kosongkan pencarian atau pilih provider lain.")),
                     ),
             );
         }
 
         let title = match &filter_name {
             Some(name) => format!("Model default · {name}"),
-            None => "Pilih model default".to_string(),
+            None => crate::i18n::tr(cx, "Pilih model default").to_string(),
         };
 
         div()
@@ -1718,7 +1723,7 @@ impl App {
                             .gap(px(8.))
                             .justify_end()
                             .child(
-                                palette::soft_button(p, "confirm-cancel", "Batal").on_click(
+                                palette::soft_button(p, "confirm-cancel", crate::i18n::tr(cx, "Batal")).on_click(
                                     cx.listener(|this, _, _, cx| {
                                         this.confirm = None;
                                         cx.notify();

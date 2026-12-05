@@ -11,13 +11,14 @@
 /// Versi yang ditampilkan di UI. Disamakan dengan versi produk (bukan versi
 /// crate spike) supaya pengguna melihat nomor yang sama dengan rilis Hakonfig.
 /// Naikkan bersama `package.json` / `CHANGELOG.md` saat rilis.
-pub const VERSION: &str = "0.7.5";
+pub const VERSION: &str = "1.0.0";
 
 /// Alamat repo, dipakai di kartu Tentang.
 pub const REPO: &str = "github.com/perogeremmer/hakonfig";
 
 mod app;
 mod data;
+mod i18n;
 mod logos;
 mod net;
 mod palette;
@@ -59,6 +60,7 @@ fn main() {
         {
             palette::set_scale(v);
         }
+        i18n::init(cx);
         cx.set_global(palette::UiPrefs { dark });
         palette::apply_theme(palette::Palette::of(dark), dark, cx);
 

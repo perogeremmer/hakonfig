@@ -122,7 +122,7 @@ pub struct AddView {
     test: Option<Result<TestResult, String>>,
     testing: bool,
     _test_task: Option<Task<()>>,
-    /// Hasil "Sync model" dari endpoint; mengalahkan daftar preset/terpasang.
+    /// Hasil crate::i18n::tr(cx, "Sync model") dari endpoint; mengalahkan daftar preset/terpasang.
     synced: Vec<ModelDraft>,
     syncing: bool,
     sync_error: Option<String>,
@@ -139,7 +139,7 @@ impl EventEmitter<AddEvent> for AddView {}
 
 impl AddView {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let search = cx.new(|cx| InputState::new(window, cx).placeholder("Cari provider…"));
+        let search = cx.new(|cx| InputState::new(window, cx).placeholder(crate::i18n::tr(cx, "Cari provider…")));
         let search_sub = {
             let st = search.clone();
             cx.subscribe_in(&search, window, move |this, _, ev: &InputEvent, _, cx| {
@@ -149,7 +149,7 @@ impl AddView {
                 }
             })
         };
-        let key_input = cx.new(|cx| InputState::new(window, cx).placeholder("Tempel API key…"));
+        let key_input = cx.new(|cx| InputState::new(window, cx).placeholder(crate::i18n::tr(cx, "Tempel API key…")));
         let key_sub = {
             let st = key_input.clone();
             cx.subscribe_in(&key_input, window, move |this, _, ev: &InputEvent, _, cx| {
@@ -159,7 +159,7 @@ impl AddView {
                 }
             })
         };
-        let model_query_input = cx.new(|cx| InputState::new(window, cx).placeholder("Cari model…"));
+        let model_query_input = cx.new(|cx| InputState::new(window, cx).placeholder(crate::i18n::tr(cx, "Cari model…")));
         let model_sub = {
             let st = model_query_input.clone();
             cx.subscribe_in(&model_query_input, window, move |this, _, ev: &InputEvent, _, cx| {
@@ -170,7 +170,7 @@ impl AddView {
             })
         };
         let custom_id = cx.new(|cx| InputState::new(window, cx).placeholder("mis. my-provider"));
-        let custom_name = cx.new(|cx| InputState::new(window, cx).placeholder("Nama tampilan"));
+        let custom_name = cx.new(|cx| InputState::new(window, cx).placeholder(crate::i18n::tr(cx, "Nama tampilan")));
         let custom_base =
             cx.new(|cx| InputState::new(window, cx).placeholder("https://api.example.com/v1"));
         let custom_api =
@@ -643,7 +643,7 @@ impl AddView {
             return;
         };
         if self.harness.is_empty() {
-            self.preview = Some(Err("Pilih harness aktif terlebih dahulu.".to_string()));
+            self.preview = Some(Err(crate::i18n::tr(cx, "Pilih harness aktif terlebih dahulu.").to_string()));
             cx.notify();
             return;
         }
@@ -653,7 +653,7 @@ impl AddView {
             .filter(|m| self.selected_models.contains(&m.id))
             .collect();
         if models.is_empty() {
-            self.preview = Some(Err("Pilih minimal satu model.".to_string()));
+            self.preview = Some(Err(crate::i18n::tr(cx, "Pilih minimal satu model.").to_string()));
             cx.notify();
             return;
         }
@@ -751,7 +751,7 @@ impl AddView {
                         div()
                             .text_size(px(14.))
                             .font_weight(FontWeight::BOLD)
-                            .child("Terapkan perubahan"),
+                            .child(crate::i18n::tr(cx, "Terapkan perubahan")),
                     )
                     .child(
                         div()
@@ -768,7 +768,7 @@ impl AddView {
                             .gap(px(8.))
                             .justify_end()
                             .child(
-                                palette::soft_button(p, "apply-cancel", "Batal").on_click(
+                                palette::soft_button(p, "apply-cancel", crate::i18n::tr(cx, "Batal")).on_click(
                                     cx.listener(|this, _, _, cx| {
                                         this.confirming = false;
                                         cx.notify();
@@ -776,7 +776,7 @@ impl AddView {
                                 ),
                             )
                             .child(
-                                palette::brand_button(p, "apply-ok", "Terapkan").on_click(
+                                palette::brand_button(p, "apply-ok", crate::i18n::tr(cx, "Terapkan")).on_click(
                                     cx.listener(move |this, _, _, cx| {
                                         this.confirming = false;
                                         this.apply_now(op.clone(), cx);
@@ -811,7 +811,7 @@ impl AddView {
                         this.test = None;
                         this.key_text.clear();
                         let mut message =
-                            format!("{} file ditulis", applied.files_written.len());
+                            format!("{} {}", applied.files_written.len(), crate::i18n::tr(cx, "file ditulis"));
                         if !applied.warnings.is_empty() {
                             message.push_str(&format!(
                                 " · {} peringatan",
@@ -833,7 +833,7 @@ impl AddView {
 
     fn stepper(&self, p: &Palette, cx: &mut Context<Self>) -> impl IntoElement {
         let mut row = h_flex().gap(px(8.)).items_center();
-        for (n, label) in [(1u8, "Pilih provider"), (2, "Key"), (3, "Model")] {
+        for (n, label) in [(1u8, crate::i18n::tr(cx, "Pilih provider")), (2, "Key"), (3, "Model")] {
             let active = self.step == n;
             let done = self.step > n;
             row = row
@@ -950,7 +950,7 @@ impl AddView {
                         .text_size(px(11.5))
                         .line_height(relative(1.45))
                         .text_color(p.ink_muted)
-                        .child("Isi sendiri id, base URL, dan jenis API."),
+                        .child(crate::i18n::tr(cx, "Isi sendiri id, base URL, dan jenis API.")),
                 )
                 .on_click(cx.listener(|this, _, window, cx| {
                     this.pick_custom(window, cx);
@@ -979,7 +979,7 @@ impl AddView {
                         div()
                             .text_size(px(11.5))
                             .text_color(p.ink_muted)
-                            .child("Klik kartu untuk lanjut ke langkah 2."),
+                            .child(crate::i18n::tr(cx, "Klik kartu untuk lanjut ke langkah 2.")),
                     ),
             )
             .when(shown == 0 && !q.is_empty(), |s| {
@@ -988,7 +988,7 @@ impl AddView {
                         .py(px(20.))
                         .text_size(px(12.))
                         .text_color(p.ink_muted)
-                        .child("Tidak ada preset yang cocok. Gunakan kartu Custom."),
+                        .child(crate::i18n::tr(cx, "Tidak ada preset yang cocok. Gunakan kartu Custom.")),
                 )
             })
             .child(grid)
@@ -1145,16 +1145,16 @@ impl AddView {
                             .text_size(px(palette::type_scale::HEADING))
                             .font_weight(FontWeight::BOLD)
                             .text_color(p.ink)
-                            .child("Provider custom"),
+                            .child(crate::i18n::tr(cx, "Provider custom")),
                     )
                     .child(field(
                         p,
-                        "ID provider",
+                        crate::i18n::tr(cx, "ID provider"),
                         palette::text_input(p, &self.custom_id, IconName::SquareTerminal),
                     ))
                     .child(field(
                         p,
-                        "Nama",
+                        crate::i18n::tr(cx, "Nama"),
                         palette::text_input(p, &self.custom_name, IconName::CircleUser),
                     ));
             }
@@ -1166,7 +1166,7 @@ impl AddView {
                 ))
                 .child(field(
                     p,
-                    "Jenis API",
+                    crate::i18n::tr(cx, "Jenis API"),
                     palette::text_input(p, &self.custom_api, IconName::Network),
                 ));
         } else if let Some(pr) = self.picked.and_then(|ix| self.presets.get(ix)) {
@@ -1277,7 +1277,7 @@ impl AddView {
                                         .border_color(p.line)
                                         .text_color(p.ink_secondary)
                                 })
-                                .child("Simpan key")
+                                .child(crate::i18n::tr(cx, "Simpan key"))
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.key_mode_env = false;
                                     this.test = None;
@@ -1319,7 +1319,7 @@ impl AddView {
                             .child(if env_present {
                                 chip(p, "terisi di env".to_string(), p.ok_bg, p.ok_text)
                             } else {
-                                chip(p, "belum ada di env".to_string(), p.warn_bg, p.warn_text)
+                                chip(p, crate::i18n::tr(cx, "belum ada di env").to_string(), p.warn_bg, p.warn_text)
                             })
                         }),
                 ),
@@ -1347,7 +1347,7 @@ impl AddView {
                         .text_size(px(10.5))
                         .font_family(palette::MONO)
                         .text_color(p.ink_muted)
-                        .child(format!("tersimpan sebagai {}", mask_key(self.key_text.trim()))),
+                        .child(format!("{} {}", crate::i18n::tr(cx, "Tersimpan sebagai"), mask_key(self.key_text.trim()))),
                 );
             }
         }
@@ -1373,17 +1373,22 @@ impl AddView {
                     div()
                         .text_size(px(10.5))
                         .text_color(p.ink_muted)
-                        .child("Berjalan di background; tidak menyentuh file."),
+                        .child(crate::i18n::tr(cx, "Berjalan di background; tidak menyentuh file.")),
                 ),
         );
 
         if let Some(res) = &self.test {
-            col = col.child(self.test_panel(p, res));
+            col = col.child(self.test_panel(p, res, cx));
         }
         col
     }
 
-    fn test_panel(&self, p: &Palette, res: &Result<TestResult, String>) -> impl IntoElement {
+    fn test_panel(
+        &self,
+        p: &Palette,
+        res: &Result<TestResult, String>,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
         let (bg, fg, title) = match res {
             Ok(tr) if tr.ok => (
                 p.ok_bg,
@@ -1398,7 +1403,7 @@ impl AddView {
                     }
                 ),
             ),
-            Ok(tr) => (p.warn_bg, p.warn_text, format!("✗ Gagal · {}", tr.message)),
+            Ok(tr) => (p.warn_bg, p.warn_text, format!("✗ {} · {}", crate::i18n::tr(cx, "Gagal"), tr.message)),
             Err(e) => (p.warn_bg, p.warn_text, format!("✗ Error · {e}")),
         };
         let mut panel = v_flex()
@@ -1434,7 +1439,8 @@ impl AddView {
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .text_color(fg)
                                 .child(format!(
-                                    "CONTOH MODEL ({} dari {})",
+                                    "{} ({} / {})",
+                                    crate::i18n::tr(cx, "CONTOH MODEL"),
                                     sample.len(),
                                     tr.models_sample.len()
                                 )),
@@ -1471,7 +1477,7 @@ impl AddView {
                 .gap(px(9.))
                 .items_center()
                 .child(
-                    crate::palette::soft_button(p, "sel-all", "Pilih semua").on_click(
+                    crate::palette::soft_button(p, "sel-all", crate::i18n::tr(cx, "Pilih semua")).on_click(
                         cx.listener(|this, _, _, cx| {
                             this.selected_models =
                                 this.model_rows().iter().map(|m| m.id.clone()).collect();
@@ -1480,7 +1486,7 @@ impl AddView {
                     ),
                 )
                 .child(
-                    crate::palette::soft_button(p, "sel-none", "Kosongkan").on_click(
+                    crate::palette::soft_button(p, "sel-none", crate::i18n::tr(cx, "Kosongkan")).on_click(
                         cx.listener(|this, _, _, cx| {
                             this.selected_models.clear();
                             cx.notify();
@@ -1492,9 +1498,9 @@ impl AddView {
                         p,
                         "sync-models",
                         if self.syncing {
-                            "Menyinkron…"
+                            crate::i18n::tr(cx, "Menyinkron…")
                         } else {
-                            "Sync model"
+                            crate::i18n::tr(cx, "Sync model")
                         },
                     )
                     .when(self.syncing, |s| s.opacity(0.5))
@@ -1521,7 +1527,7 @@ impl AddView {
                 div()
                     .text_size(px(10.5))
                     .text_color(p.warn_text)
-                    .child(format!("Sync gagal: {error}")),
+                    .child(format!("{}: {error}", crate::i18n::tr(cx, "Sync gagal"))),
             );
         }
 
@@ -1535,7 +1541,7 @@ impl AddView {
                         div()
                             .text_size(px(12.5))
                             .font_weight(FontWeight::MEDIUM)
-                            .child("Belum ada daftar model."),
+                            .child(crate::i18n::tr(cx, "Belum ada daftar model.")),
                     )
                     .child(
                         div()
@@ -1553,7 +1559,7 @@ impl AddView {
                     .py(px(18.))
                     .text_size(px(12.))
                     .text_color(p.ink_muted)
-                    .child("Tidak ada model yang cocok dengan pencarian."),
+                    .child(crate::i18n::tr(cx, "Tidak ada model yang cocok dengan pencarian.")),
             );
         }
         for m in &visible {
@@ -1567,14 +1573,14 @@ impl AddView {
                     .gap(px(8.))
                     .items_center()
                     .child(
-                        crate::palette::brand_button(p, "run-preview", "Pratinjau diff")
+                        crate::palette::brand_button(p, "run-preview", crate::i18n::tr(cx, "Pratinjau diff"))
                             .on_click(cx.listener(|this, _, _, cx| this.run_preview(cx))),
                     )
                     .child(
                         div()
                             .text_size(px(10.5))
                             .text_color(p.ink_muted)
-                            .child("Pratinjau dulu; penulisan lewat tombol Terapkan."),
+                            .child(crate::i18n::tr(cx, "Pratinjau dulu; penulisan lewat tombol Terapkan.")),
                     ),
             );
         col
@@ -1673,7 +1679,7 @@ impl AddView {
                                 .text_size(px(palette::type_scale::BODY))
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .text_color(p.ink)
-                                .child("Pratinjau perubahan"),
+                                .child(crate::i18n::tr(cx, "Pratinjau perubahan")),
                         )
                         .child(chip(
                             p,
@@ -1693,9 +1699,9 @@ impl AddView {
                                 p,
                                 "add-apply",
                                 if self.applying {
-                                    "Menulis…"
+                                    crate::i18n::tr(cx, "Menulis…")
                                 } else {
-                                    "Terapkan"
+                                    crate::i18n::tr(cx, "Terapkan")
                                 },
                             )
                             .when(!self.applying, |s| {
@@ -1750,7 +1756,7 @@ impl AddView {
             .items_center()
             .when(step > 1 && self.editing.is_none(), |s| {
                 s.child(
-                    crate::palette::soft_button(p, "add-back", "Kembali").on_click(
+                    crate::palette::soft_button(p, "add-back", crate::i18n::tr(cx, "Kembali")).on_click(
                         cx.listener(|this, _, _, cx| {
                             if this.step > 1 {
                                 this.step -= 1;
@@ -1776,7 +1782,7 @@ impl AddView {
             })
             .when(step == 3, |s| {
                 s.child(
-                    crate::palette::brand_button(p, "add-preview", "Pratinjau diff").on_click(
+                    crate::palette::brand_button(p, "add-preview", crate::i18n::tr(cx, "Pratinjau diff")).on_click(
                         cx.listener(|this, _, _, cx| this.run_preview(cx)),
                     ),
                 )
@@ -1808,12 +1814,18 @@ impl Render for AddView {
                     .gap(px(12.))
                     .items_center()
                     .child(palette::screen_head(
-                        if editing { "Edit provider" } else { "Tambah provider" },
-                        if editing {
-                            "Ubah key, endpoint, dan model provider yang sudah ada."
-                        } else {
-                            "Pilih preset, isi key, lalu tentukan model yang dipakai."
-                        },
+                        crate::i18n::tr(
+                            cx,
+                            if editing { "Edit provider" } else { "Tambah provider" },
+                        ),
+                        crate::i18n::tr(
+                            cx,
+                            if editing {
+                                "Ubah key, endpoint, dan model provider yang sudah ada."
+                            } else {
+                                "Pilih preset, isi key, lalu tentukan model yang dipakai."
+                            },
+                        ),
                         &p,
                     ))
                     .child(div().flex_1()),
@@ -1833,7 +1845,7 @@ impl Render for AddView {
                             .child(body),
                     )
                     // Hasil pratinjau dipin di bawah: sebelumnya ia ikut
-                    // ter-scroll sehingga tombol "Pratinjau diff" terasa
+                    // ter-scroll sehingga tombol crate::i18n::tr(cx, "Pratinjau diff") terasa
                     // tidak melakukan apa pun.
                     .when_some(
                         self.preview.as_ref().filter(|_| self.step == 3),

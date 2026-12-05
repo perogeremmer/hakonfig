@@ -251,6 +251,24 @@ xdotool search --name "spike gpui-kit" | tail -1 | xargs -I{} import -window {} 
   tema bawaan, bukan `ThemeColor` yang ditimpa — hasilnya hitam, bukan maroon.
   Solusi sementara: `palette::brand_button()`.
 
+### 2026-11-24 07:30 · repo · i18n penuh ID/EN + versi 1.0.0
+- Permintaan: lanjutkan terjemahan semua teks hardcoded, lalu buka PR ke master
+  karena rilis ini naik dari 0.7.5 ke 1.0.0.
+- i18n: modul baru `src/i18n.rs` — bahasa disimpan sebagai global GPUI
+  (`UiLang`), `init(cx)` wajib dipanggil di `main` sebelum render (kalau tidak,
+  `read_global` panik: "no state of type UiLang exists" — sempat terjadi).
+  Terjemahan memakai teks Indonesia sebagai kunci (`tr(cx, "Tambah provider")`),
+  jadi label baru yang belum diterjemahkan tetap tampil wajar, bukan key mentah.
+- Cakupan: ±100 label di shell (`app.rs`), Providers, Tambah/Edit provider,
+  Riwayat, dan Pengaturan. Label internal (id elemen, `Nav::label`) tetap
+  Indonesia; tampilan memakai `label_in(cx)`/`tr`.
+- Versi: `node scripts/version.mjs bump 1.0.0` (package.json, src-tauri
+  Cargo.toml + core + cli, tauri.conf.json, web/version.js, Cargo.lock),
+  `VERSION` di spike = 1.0.0, dan entri `[1.0.0]` di CHANGELOG.md.
+- Verifikasi: build hijau, nol warning. Ganti bahasa ke English mengubah pita
+  teks di sidebar (662 px), kartu AKSI (585 px), dan chip filter (223 px);
+  halaman Pengaturan berubah 1697 px.
+
 ### 2026-11-24 06:00 · repo · kartu Tentang: jarak & teks
 - Masukan: isi kartu Tentang mepet, dan baris "spike GPUI Kit · read-only"
   harus dihapus.
