@@ -98,11 +98,13 @@ if [ "$FRESH" = 1 ]; then
   exit 0
 fi
 
-grab ui-light
 if [ "$DARK" = 1 ]; then
+  grab ui-dark
   click 1160 28; grab ui-settings-dark
   exit 0
 fi
+
+grab ui-light
 
 click "$ADD_X" "$ADD_Y"; grab ui-add-1     # kotak AKSI → Tambah provider
 click 400 347; grab ui-add-2               # pilih preset
