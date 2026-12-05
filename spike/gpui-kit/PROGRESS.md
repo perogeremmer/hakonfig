@@ -282,6 +282,13 @@ xdotool search --name "spike gpui-kit" | tail -1 | xargs -I{} import -window {} 
   dan **mencari posisi tombol dari tangkapan layar** (warna brand_soft untuk
   ikon AKSI), bukan koordinat mati — tahan perubahan tata letak.
 - `shot.sh` ditulis ulang: `--fresh`, `--dark`, dan finding koordinat dinamis.
+- Sidebar、语言: panel RINGKASAN ditambah daftar "Perlu key" (provider tanpa
+  key) — ruang kosong sidebar turun **87% → 49%**. Sisa ruang kosong di konten
+  (23%) murni jarak antar kartu (gap 14), bukan area tak terpakai: kartu
+  provider memakai lebar penuh sampai x=1171 dari 1200.
+- Bug `shot.sh` yang ditemukan: mode gelap menimpa `ui-light.png` (nama file
+  ditulis mati) dan `xdotool search --name` mengambil jendela yang salah.
+  Sekarang: `--pid` + nama file per mode.
 
 ### 2026-11-24 01:20 · repo · pil skala 115/130/150 tidak bisa diklik (selesai)
 - Laporan (dari pengguna): setelah catatan skala dihapus, pil 115/130/150 tidak
