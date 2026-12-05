@@ -600,12 +600,16 @@ fn config_files_card(
         .map(|s| s.files.clone())
         .unwrap_or_default();
 
-    // `models` dan `settings` tidak ditampilkan: isi models sudah terlihat di
-    // kartu provider + model default, dan settings tidak dikelola di sini.
-    // Yang penting hanya berkas tempat provider dan kredensial berada.
+    // Hanya role `models` yang disembunyikan: isinya sudah tampil di kartu
+    // provider dan model default, jadi barisnya mubazir.
+    //
+    // JANGAN menyaring `settings`: pada OMP dan Pi justru `settings.json` yang
+    // memuat daftar provider — menyaringnya membuat kartu ini kosong sama
+    // sekali (pernah terjadi). Role berbeda tiap harness, jadi patokannya
+    // hanya `models`.
     let files: Vec<_> = files
         .into_iter()
-        .filter(|file| file.role != "models" && file.role != "settings")
+        .filter(|file| file.role != "models")
         .collect();
 
     let mut rows = v_flex().gap(px(2.));

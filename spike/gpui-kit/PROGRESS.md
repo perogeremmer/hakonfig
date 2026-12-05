@@ -251,6 +251,18 @@ xdotool search --name "spike gpui-kit" | tail -1 | xargs -I{} import -window {} 
   tema bawaan, bukan `ThemeColor` yang ditimpa — hasilnya hitam, bukan maroon.
   Solusi sementara: `palette::brand_button()`.
 
+### 2026-11-24 04:35 · fix · kartu BERKAS CONFIG kosong di OMP
+- Laporan: di OMP tidak ada berkas config sama sekali setelah penyaringan
+  baris `models` (commit sebelumnya).
+- Sebab: role berbeda tiap adapter. OMP hanya punya `models` + `settings`
+  (provider-nya di `settings.json`), jadi menyaring `models` **dan** `settings`
+  menghabiskan isi kartu. Pi: models/auth/settings, OpenCode: config/auth,
+  Hermes: config/env.
+- Perbaikan: saring **hanya** `models`. Komentar di kode menjelaskan alasannya
+  supaya jebakan ini tidak terulang.
+- Verifikasi (klik tiap harness di sidebar, ukur pita teks): pi 2 baris,
+  omp 1, opencode 2, hermes 2 — tidak ada yang kosong. Build hijau, nol warning.
+
 ### 2026-11-24 04:10 · repo · rapikan teks yang dianggap sampah
 - Masukan pengguna: (a) teks "buka folder" di tiap baris berkas config —
   toh barisnya bisa diklik; (b) hint "preset → key → model → diff" di bawah
