@@ -47,3 +47,15 @@ bun-error.log
 !.env.example
 *.pem
 *.key
+
+# ---------------------------------------------------------------------------
+# graphify (knowledge graph dari `/graphify .`)
+# Hanya laporan yang di-commit: ia terbaca manusia dan tidak berubah bentuk.
+# graph.json (1.9 MB), graph.html (2 MB), cache/, dan manifest ikut berubah
+# setiap kali kode berubah, jadi artefak itu dibangun ulang, bukan disimpan:
+#   graphify .            # bangun penuh
+#   graphify . --update   # hanya file baru/berubah
+# ---------------------------------------------------------------------------
+graphify-out/*
+!graphify-out/GRAPH_REPORT.md
+!graphify-out/README.md
