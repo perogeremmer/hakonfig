@@ -68,7 +68,7 @@ fn main() {
         let options = WindowOptions {
             window_bounds: Some(bounds),
             titlebar: Some(TitlebarOptions {
-                title: Some("Hakonfig — spike gpui-kit".into()),
+                title: Some("Hakonfig".into()),
                 ..Default::default()
             }),
             ..Default::default()

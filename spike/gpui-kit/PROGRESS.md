@@ -251,6 +251,12 @@ xdotool search --name "spike gpui-kit" | tail -1 | xargs -I{} import -window {} 
   tema bawaan, bukan `ThemeColor` yang ditimpa — hasilnya hitam, bukan maroon.
   Solusi sementara: `palette::brand_button()`.
 
+### 2026-11-24 08:25 · repo · title window tanpa "spike"
+- Masukan: title window masih "Hakonfig — spike gpui-kit".
+- Kerja: `WindowOptions.title` jadi `"Hakonfig"`. Log `[spike] ...` di stderr
+  sengaja dibiarkan: itu output developer (metrik startup), bukan UI.
+- Verifikasi: `xdotool getwindowname` → `Hakonfig`.
+
 ### 2026-11-24 08:10 · repo · halaman depan repo disegarkan
 - Permintaan: cek halaman landing (README repo) dan perbarui dari perubahan ini,
   termasuk screenshot.
