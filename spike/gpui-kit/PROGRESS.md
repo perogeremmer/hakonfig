@@ -251,6 +251,22 @@ xdotool search --name "spike gpui-kit" | tail -1 | xargs -I{} import -window {} 
   tema bawaan, bukan `ThemeColor` yang ditimpa — hasilnya hitam, bukan maroon.
   Solusi sementara: `palette::brand_button()`.
 
+### 2026-11-24 04:10 · repo · rapikan teks yang dianggap sampah
+- Masukan pengguna: (a) teks "buka folder" di tiap baris berkas config —
+  toh barisnya bisa diklik; (b) hint "preset → key → model → diff" di bawah
+  "Tambah provider" terasa aneh; (c) "3 ms baca config · versi 244 ms" tidak
+  penting; (d) baris `models` di kartu BERKAS CONFIG mubazir karena model sudah
+  tampil di kartu provider.
+- Kerja: teks "buka folder" dan hint header kartu dihapus (diganti chevron `›`
+  sebagai petunjuk halus), timing dihapus dari header harness, dan kartu berkas
+  config menyaring role `models` + `settings` — yang tampil hanya `config`,
+  `auth`, dan `env`, yaitu berkas tempat provider dan kredensial benar-benar
+  berada. Hint aksi jadi "provider baru untuk harness ini" dan "kembalikan
+  config ke versi sebelumnya".
+- File: `src/views/providers.rs`, `docs/*.png`, `docs/fresh-install/*.png`.
+- Verifikasi: build hijau, nol warning; pita teks kartu berkas config tinggal
+  dua baris (sebelumnya empat) dan baris timing hilang dari header.
+
 ### 2026-11-24 03:00 · repo · revamp tampilan (branch spike/revamp-ui)
 - Permintaan: (1) easy to use, (2) pemilihan font tidak kaku, (3) isi ruang
   sesuai konsep desain, jangan banyak ruang kosong. Semua di branch baru.

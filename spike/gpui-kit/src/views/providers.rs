@@ -388,13 +388,13 @@ fn actions_card(_app: &App, p: &Palette, cx: &mut Context<App>) -> impl IntoElem
             Nav::Add,
             IconName::Plus,
             "Tambah provider",
-            "preset → key → model → diff",
+            "provider baru untuk harness ini",
         ),
         (
             Nav::History,
             IconName::Undo,
             "Riwayat",
-            "backup config beserta waktunya",
+            "kembalikan config ke versi sebelumnya",
         ),
     ];
 
@@ -488,7 +488,7 @@ fn actions_card(_app: &App, p: &Palette, cx: &mut Context<App>) -> impl IntoElem
 }
 
 fn harness_header(
-    app: &App,
+    _app: &App,
     p: &Palette,
     entry: &HarnessEntry,
     cx: &mut Context<App>,
@@ -581,18 +581,7 @@ fn harness_header(
                         .text_color(p.ink_muted)
                         .child(entry.config_path.clone()),
                 )
-                .when(app.load_ms > 0, |s| {
-                    s.child(
-                        div()
-                            .flex_shrink_0()
-                            .text_size(px(10.5))
-                            .text_color(p.ink_muted)
-                            .child(format!(
-                                "{} ms baca config · versi {} ms",
-                                entry.timings.0, entry.timings.1
-                            )),
-                    )
-                }),
+
         )
 }
 
@@ -610,6 +599,14 @@ fn config_files_card(
         .as_ref()
         .map(|s| s.files.clone())
         .unwrap_or_default();
+
+    // `models` dan `settings` tidak ditampilkan: isi models sudah terlihat di
+    // kartu provider + model default, dan settings tidak dikelola di sini.
+    // Yang penting hanya berkas tempat provider dan kredensial berada.
+    let files: Vec<_> = files
+        .into_iter()
+        .filter(|file| file.role != "models" && file.role != "settings")
+        .collect();
 
     let mut rows = v_flex().gap(px(2.));
     for file in files {
@@ -663,12 +660,15 @@ fn config_files_card(
                     if file.exists { p.ok_bg } else { p.neutral_bg },
                     if file.exists { p.ok_text } else { p.neutral_text },
                 ))
+                // Barisnya sendiri sudah bisa diklik (membuka folder), jadi
+                // tidak perlu teks "buka folder" di setiap baris — cukup
+                // chevron sebagai petunjuk halus.
                 .child(
                     div()
                         .flex_shrink_0()
-                        .text_size(px(11.))
+                        .text_size(px(13.))
                         .text_color(p.ink_muted)
-                        .child("buka folder"),
+                        .child("›"),
                 ),
         );
     }
@@ -687,14 +687,7 @@ fn config_files_card(
                 .px(px(2.))
                 .gap(px(10.))
                 .items_center()
-                .child(palette::kicker("BERKAS CONFIG"))
-                .child(div().flex_1())
-                .child(
-                    div()
-                        .text_size(px(11.5))
-                        .text_color(p.ink_muted)
-                        .child("klik baris untuk membuka folder"),
-                ),
+                .child(palette::kicker("BERKAS CONFIG")),
         )
         .child(rows)
 }
