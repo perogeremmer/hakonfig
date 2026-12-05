@@ -11,7 +11,7 @@
 /// Versi yang ditampilkan di UI. Disamakan dengan versi produk (bukan versi
 /// crate spike) supaya pengguna melihat nomor yang sama dengan rilis Hakonfig.
 /// Naikkan bersama `package.json` / `CHANGELOG.md` saat rilis.
-pub const VERSION: &str = "1.0.0";
+pub const VERSION: &str = "1.0.1";
 
 /// Alamat repo, dipakai di kartu Tentang.
 pub const REPO: &str = "github.com/perogeremmer/hakonfig";

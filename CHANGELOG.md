@@ -6,6 +6,14 @@ file oleh `scripts/version.mjs`.
 
 ## [Unreleased]
 
+## [1.0.1]
+
+### Fixed
+
+- Title window aplikasi native tidak lagi memuat kata "spike".
+- Rilis 1.0.1 menyusul 1.0.0: dokumentasi dan screenshot halaman depan repo.
+
+
 ## [1.0.0]
 
 ### Added
