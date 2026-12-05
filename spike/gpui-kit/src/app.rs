@@ -753,12 +753,6 @@ impl App {
                             .font_weight(FontWeight::BOLD)
                             .child("Hakonfig"),
                     )
-                    .child(
-                        div()
-                            .text_size(px(11.))
-                            .text_color(p.ink_muted)
-                            .child("spike · gpui-kit"),
-                    ),
             )
             .child(div().flex_1())
             .child(
@@ -952,22 +946,34 @@ impl App {
             .child(
                 v_flex()
                     .px(px(20.))
-                    .py(px(12.))
-                    .gap(px(2.))
+                    .py(px(13.))
+                    .gap(px(5.))
                     .border_t_1()
                     .border_color(p.line)
                     .child(
-                        div()
-                            .text_size(px(10.))
-                            .font_family(palette::MONO)
-                            .text_color(p.ink_muted)
-                            .child(format!("v{}", env!("CARGO_PKG_VERSION"))),
+                        v_flex()
+                            .gap(px(1.))
+                            .child(
+                                div()
+                                    .text_size(px(11.))
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(p.ink_secondary)
+                                    .child("Hakonfig"),
+                            )
+                            .child(
+                                div()
+                                    .text_size(px(10.5))
+                                    .font_family(palette::MONO)
+                                    .text_color(p.ink_muted)
+                                    .child(format!("v{}", crate::VERSION)),
+                            ),
                     )
                     .child(
                         div()
-                            .text_size(px(10.))
+                            .text_size(px(11.))
+                            .line_height(relative(1.45))
                             .text_color(p.ink_muted)
-                            .child("config manager · backup otomatis"),
+                            .child("Set up the AI Provider your harness doesn't ship with"),
                     ),
             )
     }

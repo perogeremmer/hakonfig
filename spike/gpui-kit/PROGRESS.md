@@ -251,6 +251,26 @@ xdotool search --name "spike gpui-kit" | tail -1 | xargs -I{} import -window {} 
   tema bawaan, bukan `ThemeColor` yang ditimpa — hasilnya hitam, bukan maroon.
   Solusi sementara: `palette::brand_button()`.
 
+### 2026-11-24 05:00 · repo · identitas aplikasi: topbar, Tentang, versi, slogan
+- Masukan: hapus "spike · gpui-kit" di topbar; kartu Tentang harus menjelaskan
+  aplikasi ini apa + link repo + pernyataan bahwa API key tidak dibaca/dikirim
+  ke mana pun (semua lokal); versi di kiri bawah disamakan dengan versi rilis;
+  slogan "config manager · backup otomatis" diganti slogan Hakonfig.
+- Kerja: topbar kini hanya logo + "Hakonfig". `main.rs` dapat `VERSION = "0.7.5"`
+  (sama dengan `package.json`, `src-tauri/Cargo.toml`, dan `CHANGELOG.md`) dan
+  `REPO`, dipakai bersama topbar/kartu Tentang supaya tidak ada nomor versi
+  yang berbeda-beda. Kartu Tentang: paragraf "apa ini", kotak **PRIVASI**
+  (key tidak dibaca & tidak dikirim; semua data lokal, tanpa server/telemetri),
+  dan baris Kode sumber yang bisa diklik (membuka browser via `xdg-open`).
+  Kaki sidebar: "Hakonfig" + `v0.7.5` + slogan
+  "Set up the AI Provider your harness doesn't ship with".
+- File: `src/main.rs`, `src/app.rs`, `src/views/settings.rs`, `src/views/providers.rs`.
+- Verifikasi: build hijau, nol warning. Topbar hanya 2 potongan teks (logo 23-56,
+  "Hakonfig" 72-147). Kotak privasi terdeteksi di tema terang (0xe7f6ee,
+  y 520-698). Footer sidebar 4 pita: nama, versi, slogan 2 baris.
+- Catatan: `CARGO_PKG_VERSION` spike (0.1.0) sengaja tidak dipakai lagi di UI —
+  itu versi crate spike, bukan versi produk, dan bikin bingung.
+
 ### 2026-11-24 04:35 · fix · kartu BERKAS CONFIG kosong di OMP
 - Laporan: di OMP tidak ada berkas config sama sekali setelah penyaringan
   baris `models` (commit sebelumnya).

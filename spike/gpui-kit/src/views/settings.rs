@@ -40,7 +40,9 @@ struct L {
     language: &'static str,
     about: &'static str,
     about_source: &'static str,
-    about_note: &'static str,
+    about_what: &'static str,
+    about_privacy: &'static str,
+    about_local: &'static str,
 }
 
 impl Lang {
@@ -56,8 +58,15 @@ impl Lang {
                 language: "Bahasa",
                 about: "Tentang",
                 about_source: "Kode sumber",
-                about_note: "Spike ini tidak menulis config harness; semua aksi menulis \
-                             tetap lewat aplikasi Hakonfig.",
+                about_what: "Hakonfig mengatur provider AI untuk tool seperti Pi, OMP, \
+                             OpenCode, dan Hermes: tambah provider, isi key, pilih model, \
+                             dan lihat perubahan config sebelum disimpan.",
+                about_privacy: "Hakonfig tidak pernah membaca isi API key dan tidak \
+                                mengirimkannya ke mana pun. Key dibaca dari config lokal \
+                                hanya untuk ditampilkan sebagai ada/tidak.",
+                about_local: "Semua data tetap di komputer ini. Tidak ada server, tidak ada \
+                              telemetri, tidak ada koneksi keluar kecuali yang kamu jalankan \
+                              sendiri.",
             },
             Lang::En => L {
                 title: "Settings",
@@ -69,8 +78,14 @@ impl Lang {
                 language: "Language",
                 about: "About",
                 about_source: "Source code",
-                about_note: "This spike never writes harness config; all write actions stay \
-                             in the Hakonfig app.",
+                about_what: "Hakonfig sets up AI providers for tools like Pi, OMP, \
+                             OpenCode, and Hermes: add a provider, enter the key, pick \
+                             models, and review the config diff before saving.",
+                about_privacy: "Hakonfig never reads the contents of your API key and never \
+                                sends it anywhere. Keys are read from local config only to \
+                                show whether one exists.",
+                about_local: "Everything stays on this machine. No server, no telemetry, no \
+                              outbound connection except the ones you start yourself.",
             },
         }
     }
@@ -196,22 +211,77 @@ impl Render for SettingsView {
                             ),
                     )
                     .child(chip_text(
-                        format!("v{}", env!("CARGO_PKG_VERSION")),
+                        format!("v{}", crate::VERSION),
                         p.neutral_bg,
                         p.neutral_text,
                     ))
                     .child(chip_text("MIT", p.ok_bg, p.ok_text)),
             )
-            .child(row(
-                l.about_source,
-                "github.com/perogeremmer/hakonfig".to_string(),
-                &p,
-            ))
             .child(
                 div()
-                    .text_size(px(10.5))
-                    .text_color(p.ink_muted)
-                    .child(l.about_note),
+                    .text_size(px(12.5))
+                    .line_height(relative(1.5))
+                    .text_color(p.ink_secondary)
+                    .child(l.about_what),
+            )
+            // Privasi: dua kalimat terpisah supaya tidak terlewat saat dipindai.
+            .child(
+                v_flex()
+                    .gap(px(8.))
+                    .p(px(12.))
+                    .rounded(px(10.))
+                    .bg(p.ok_bg)
+                    .child(
+                        h_flex()
+                            .gap(px(8.))
+                            .items_center()
+                            .child(
+                                div()
+                                    .text_size(px(11.))
+                                    .font_family(palette::MONO)
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(p.ok_text)
+                                    .child("PRIVASI"),
+                            )
+                    )
+                    .child(
+                        div()
+                            .text_size(px(12.))
+                            .line_height(relative(1.45))
+                            .text_color(p.ok_text)
+                            .child(l.about_privacy),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(12.))
+                            .line_height(relative(1.45))
+                            .text_color(p.ok_text)
+                            .child(l.about_local),
+                    ),
+            )
+            .child(
+                h_flex()
+                    .gap(px(8.))
+                    .items_center()
+                    .child(row_label(l.about_source, &p))
+                    .child(div().flex_1())
+                    .child(
+                        div()
+                            .id("repo-link")
+                            .px(px(8.))
+                            .py(px(3.))
+                            .rounded(px(7.))
+                            .bg(p.surface_muted)
+                            .text_size(px(11.5))
+                            .font_family(palette::MONO)
+                            .text_color(p.brand_text)
+                            .cursor_pointer()
+                            .hover(|s| s.bg(p.brand_soft))
+                            .child(crate::REPO)
+                            .on_click(|_, _, _| {
+                                open_url("https://github.com/perogeremmer/hakonfig")
+                            }),
+                    ),
             );
 
         v_flex()
@@ -377,4 +447,16 @@ fn scale_pill(id: &'static str, value: f32, active: bool, p: &Palette) -> Statef
             palette::set_scale(value);
             cx.refresh_windows();
         })
+}
+
+/// Buka URL di browser sistem. Sama seperti tombol "buka folder" di layar
+/// Providers: pakai perintah OS, tanpa menambah dependency.
+fn open_url(url: &str) {
+    #[cfg(target_os = "linux")]
+    let cmd = "xdg-open";
+    #[cfg(target_os = "macos")]
+    let cmd = "open";
+    #[cfg(target_os = "windows")]
+    let cmd = "explorer";
+    let _ = std::process::Command::new(cmd).arg(url).spawn();
 }
