@@ -30,6 +30,12 @@ Aturan tetap untuk semua pekerjaan di spike ini:
 | F0c | Navigasi layar: kotak AKSI di Providers (Tambah/Diff/Riwayat) + cog (Pengaturan) + tombol kembali `‹ Providers` | [x] | `src/app.rs`, `src/views/providers.rs` |
 | F0e | Kotak AKSI: tiga baris berikon dengan judul + keterangan singkat, hover, klik membuka layar | [x] | `src/views/providers.rs` |
 | F0f | Tangkapan layar instalasi baru (HOME kosong) terang + gelap, lewat `./shot.sh --fresh` / `--dark` | [x] | `shot.sh`, `docs/fresh-install/` |
+| F0h | Revamp tampilan: skala tipe 5 tingkat (22/15/13.5/11.5/10.5) + `line_height` longgar | [x] | `src/palette.rs` |
+| F0i | Kartu统一的 (padding 16, radius 14, shadow_sm), tombol 34 px, input 38 px | [x] | `src/palette.rs`, semua view |
+| F0j | Panel RINGKASAN di sidebar (provider/key/model/config) — sidebar kosong 87% → 56% | [x] | `src/app.rs` |
+| F0k | Konten dibatasi 1180 px + `mx_auto`, padding 24/20 — area konten kosong 23% | [x] | `src/views/providers.rs` |
+| F0l | Kartu provider: 3 model penuh + "+N model lain", lebar 300 px | [x] | `src/views/providers.rs` |
+| F0m | `shot.sh` mencari koordinat tombol dari tangkapan layar (tahan perubahan layout) | [x] | `shot.sh` |
 | F0d | Font bundel (Plus Jakarta Sans, JetBrains Mono) + palet terang/gelap | [x] | `src/palette.rs` |
 | F0e | Load config di background supaya frame pertama < 200 ms | [x] | `src/app.rs` |
 

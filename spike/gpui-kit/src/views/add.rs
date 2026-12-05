@@ -64,24 +64,17 @@ fn fmt_window(n: u64) -> String {
 }
 
 fn chip(_p: &Palette, text: String, bg: Hsla, fg: Hsla) -> impl IntoElement {
-    div()
-        .px(px(6.))
-        .py(px(1.))
-        .rounded(px(5.))
-        .bg(bg)
-        .text_color(fg)
-        .text_size(px(9.5))
-        .child(text)
+    palette::chip(text, bg, fg)
 }
 
 fn field(p: &Palette, label: &str, input: Input) -> impl IntoElement {
     v_flex()
-        .gap(px(4.))
+        .gap(px(6.))
         .child(
             div()
-                .text_size(px(10.5))
+                .text_size(px(12.))
                 .font_weight(FontWeight::SEMIBOLD)
-                .text_color(p.ink_muted)
+                .text_color(p.ink_secondary)
                 .child(label.to_string()),
         )
         .child(input)
@@ -831,16 +824,22 @@ impl AddView {
             let done = self.step > n;
             row = row
                 .child(
-                    div()
+                    h_flex()
                         .id(format!("step-{n}"))
+                        .gap(px(8.))
                         .px(px(10.))
-                        .py(px(5.))
+                        .h(px(34.))
+                        .flex()
+                        .items_center()
                         .rounded_full()
-                        .text_size(px(11.5))
+                        .text_size(px(12.5))
+                        .font_weight(if active {
+                            FontWeight::SEMIBOLD
+                        } else {
+                            FontWeight::MEDIUM
+                        })
                         .when(active, |s| {
-                            s.bg(p.brand_soft)
-                                .text_color(p.brand_text)
-                                .font_weight(FontWeight::SEMIBOLD)
+                            s.bg(p.brand_soft).text_color(p.brand_text)
                         })
                         .when(!active, |s| {
                             s.bg(p.surface)
@@ -848,7 +847,21 @@ impl AddView {
                                 .border_color(p.line)
                                 .text_color(if done { p.ink_secondary } else { p.ink_muted })
                         })
-                        .child(format!("{n}. {label}"))
+                        // Nomor langkah jadi lingkaran: cepat dipindai mata.
+                        .child(
+                            div()
+                                .size(px(20.))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .rounded_full()
+                                .bg(if active { p.brand } else { p.surface_muted })
+                                .text_color(if active { p.on_brand } else { p.ink_muted })
+                                .text_size(px(11.))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .child(n.to_string()),
+                        )
+                        .child(label)
                         .on_click(cx.listener(move |this, _, _, cx| {
                             // Saat edit, langkah 1 (pilih provider) dikunci:
                             // identitas provider tidak boleh berganti.
@@ -861,7 +874,7 @@ impl AddView {
                             }
                         })),
                 )
-                .when(n < 3, |s| s.child(div().w(px(18.)).h(px(1.)).bg(p.line)));
+                .when(n < 3, |s| s.child(div().w(px(22.)).h(px(1.)).bg(p.line)));
         }
         row
     }
@@ -920,7 +933,8 @@ impl AddView {
                 )
                 .child(
                     div()
-                        .text_size(px(10.5))
+                        .text_size(px(11.5))
+                        .line_height(relative(1.45))
                         .text_color(p.ink_muted)
                         .child("Isi sendiri id, base URL, dan jenis API."),
                 )
@@ -934,11 +948,11 @@ impl AddView {
             .gap(px(12.))
             .child(
                 h_flex()
-                    .gap(px(8.))
+                    .gap(px(10.))
                     .items_center()
                     .child(
                         div()
-                            .w(px(300.))
+                            .w(px(340.))
                             .child(palette::text_input(p, &self.search, IconName::Search)),
                     )
                     .child(chip(
@@ -949,7 +963,7 @@ impl AddView {
                     ))
                     .child(
                         div()
-                            .text_size(px(10.5))
+                            .text_size(px(11.5))
                             .text_color(p.ink_muted)
                             .child("Klik kartu untuk lanjut ke langkah 2."),
                     ),
@@ -984,16 +998,16 @@ impl AddView {
             .id(format!("preset-{}", pr.id))
             // Lebar mengikuti ruang: baris selalu penuh, tidak ada sisa di kanan.
             .flex_grow(1.)
-            .flex_basis(px(220.))
+            .flex_basis(px(240.))
             .min_w(px(0.))
-            .max_w(px(360.))
-            .gap(px(6.))
-            .p(px(12.))
-            .rounded(px(12.))
+            .max_w(px(380.))
+            .gap(px(8.))
+            .p(px(14.))
+            .rounded(px(14.))
             .bg(p.surface)
             .border_1()
             .border_color(if selected { p.brand } else { p.line })
-            .shadow_2xs()
+            .shadow_sm()
             .hover(|s| s.border_color(p.line_strong))
             .child(
                 h_flex()
@@ -1015,8 +1029,9 @@ impl AddView {
                             .truncate()
                             .flex_1()
                             .min_w_0()
-                            .text_size(px(12.5))
+                            .text_size(px(palette::type_scale::HEADING))
                             .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(p.ink)
                             .child(pr.name.clone()),
                     )
                     .when_some(pr.badge.clone(), |s, b| {
@@ -1026,7 +1041,7 @@ impl AddView {
             .child(
                 div()
                     .truncate()
-                    .text_size(px(10.))
+                    .text_size(px(10.5))
                     .font_family(palette::MONO)
                     .text_color(p.ink_muted)
                     .child(pr.id.clone()),
@@ -1037,7 +1052,8 @@ impl AddView {
                     .items_center()
                     .child(
                         div()
-                            .text_size(px(10.5))
+                            .text_size(px(11.5))
+                            .font_weight(FontWeight::MEDIUM)
                             .text_color(p.ink_secondary)
                             .child(format!("{} model", pr.models.len())),
                     )
@@ -1112,8 +1128,9 @@ impl AddView {
                 col = col
                     .child(
                         div()
-                            .text_size(px(13.))
+                            .text_size(px(palette::type_scale::HEADING))
                             .font_weight(FontWeight::BOLD)
+                            .text_color(p.ink)
                             .child("Provider custom"),
                     )
                     .child(field(
@@ -1141,13 +1158,13 @@ impl AddView {
         } else if let Some(pr) = self.picked.and_then(|ix| self.presets.get(ix)) {
             col = col.child(
                 v_flex()
-                    .gap(px(6.))
-                    .p(px(13.))
-                    .rounded(px(12.))
+                    .gap(px(9.))
+                    .p(px(14.))
+                    .rounded(px(14.))
                     .bg(p.surface)
                     .border_1()
                     .border_color(p.line)
-                    .shadow_2xs()
+                    .shadow_sm()
                     .child(
                         h_flex()
                             .gap(px(8.))
@@ -1157,22 +1174,23 @@ impl AddView {
                                     .flex()
                                     .items_center()
                                     .justify_center()
-                                    .size(px(32.))
+                                    .size(px(36.))
                                     .flex_shrink_0()
-                                    .rounded(px(8.))
+                                    .rounded(px(10.))
                                     .bg(p.neutral_bg)
-                                    .child(logos::logo(cx, dark, &pr.id, 22.)),
+                                    .child(logos::logo(cx, dark, &pr.id, 24.)),
                             )
                             .child(
                                 div()
-                                    .text_size(px(13.5))
+                                    .text_size(px(palette::type_scale::HEADING))
                                     .font_weight(FontWeight::BOLD)
+                                    .text_color(p.ink)
                                     .child(pr.name.clone()),
                             )
                             .child(
                                 div()
                                     .truncate()
-                                    .text_size(px(10.5))
+                                    .text_size(px(11.))
                                     .font_family(palette::MONO)
                                     .text_color(p.ink_muted)
                                     .child(pr.id.clone()),
@@ -1182,7 +1200,7 @@ impl AddView {
                         div()
                             .truncate()
                             .w_full()
-                            .text_size(px(11.))
+                            .text_size(px(11.5))
                             .font_family(palette::MONO)
                             .text_color(p.ink_secondary)
                             .child(pr.base_url.clone()),
@@ -1433,10 +1451,10 @@ impl AddView {
             .cloned()
             .collect();
 
-        let mut col = v_flex().gap(px(10.));
+        let mut col = v_flex().gap(px(12.));
         col = col.child(
             h_flex()
-                .gap(px(8.))
+                .gap(px(9.))
                 .items_center()
                 .child(
                     crate::palette::soft_button(p, "sel-all", "Pilih semua").on_click(
@@ -1476,7 +1494,7 @@ impl AddView {
                 ))
                 .child(div().flex_1())
                 .child(
-                    div().w(px(220.)).child(palette::text_input(
+                    div().w(px(260.)).child(palette::text_input(
                         p,
                         &self.model_query_input,
                         IconName::Search,
@@ -1624,22 +1642,23 @@ impl AddView {
     ) -> impl IntoElement {
         match res {
             Ok((create, modify, warnings)) => v_flex()
-                .gap(px(6.))
+                .gap(px(10.))
                 .w_full()
-                .p(px(12.))
-                .rounded(px(12.))
+                .p(px(16.))
+                .rounded(px(14.))
                 .bg(p.surface)
                 .border_1()
                 .border_color(p.line)
-                .shadow_2xs()
+                .shadow_sm()
                 .child(
                     h_flex()
-                        .gap(px(6.))
+                        .gap(px(8.))
                         .items_center()
                         .child(
                             div()
-                                .text_size(px(12.))
+                                .text_size(px(palette::type_scale::BODY))
                                 .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(p.ink)
                                 .child("Pratinjau perubahan"),
                         )
                         .child(chip(
@@ -1674,7 +1693,8 @@ impl AddView {
                 )
                 .child(
                     div()
-                        .text_size(px(10.5))
+                        .text_size(px(11.5))
+                        .line_height(relative(1.45))
                         .text_color(p.ink_muted)
                         .child(
                             "Pratinjau tidak menulis apa pun. Terapkan menulis config \
@@ -1766,24 +1786,22 @@ impl Render for AddView {
             .flex_1()
             .min_h_0()
             .min_w_0()
-            .p(px(20.))
-            .gap(px(12.))
+            .px(px(24.))
+            .py(px(20.))
+            .gap(px(14.))
             .child(
                 h_flex()
-                    .gap(px(10.))
+                    .gap(px(12.))
                     .items_center()
-                    .child(
-                        v_flex()
-                            .gap(px(2.))
-                            .child(
-                                div()
-                                    .text_size(px(10.))
-                                    .font_weight(FontWeight::SEMIBOLD)
-                                    .text_color(p.ink_muted)
-                                    .child(if editing { "EDIT PROVIDER" } else { "TAMBAH PROVIDER" }),
-                            )
-
-                    )
+                    .child(palette::screen_head(
+                        if editing { "Edit provider" } else { "Tambah provider" },
+                        if editing {
+                            "Ubah key, endpoint, dan model provider yang sudah ada."
+                        } else {
+                            "Pilih preset, isi key, lalu tentukan model yang dipakai."
+                        },
+                        &p,
+                    ))
                     .child(div().flex_1()),
             )
             .child(self.stepper(&p, cx))

@@ -100,9 +100,9 @@ impl Render for HistoryView {
         if !self.loading && count == 0 && self.error.is_none() {
             list = list.child(
                 v_flex()
-                    .py(px(30.))
+                    .py(px(48.))
                     .items_center()
-                    .gap(px(4.))
+                    .gap(px(6.))
                     .child(
                         div()
                             .text_size(px(13.))
@@ -126,53 +126,45 @@ impl Render for HistoryView {
             .flex_1()
             .min_w_0()
             .min_h_0()
-            .p(px(20.))
-            .gap(px(12.))
+            .px(px(24.))
+            .py(px(20.))
+            .gap(px(14.))
             .child(
                 h_flex()
-                    .gap(px(8.))
+                    .gap(px(10.))
                     .items_center()
-                    .child(
-                        div()
-                            .text_size(px(10.))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(p.ink_muted)
-                            .child("RIWAYAT"),
-                    )
+                    .child(palette::kicker("RIWAYAT"))
                     .child(div().flex_1())
                     .child(
                         div()
                             .id("history-reload")
-                            .px(px(11.))
-                            .py(px(5.))
-                            .rounded(px(8.))
+                            .px(px(14.))
+                            .h(px(34.))
+                            .flex()
+                            .items_center()
+                            .rounded(px(9.))
                             .bg(p.surface)
                             .border_1()
                             .border_color(p.line)
-                            .text_size(px(12.))
+                            .text_size(px(12.5))
+                            .font_weight(FontWeight::MEDIUM)
                             .text_color(p.ink_secondary)
                             .cursor_pointer()
-                            .hover(|s| s.bg(p.surface_muted))
+                            .hover(|s| s.bg(p.surface_muted).border_color(p.line_strong))
                             .child("Muat ulang")
                             .on_click(cx.listener(|this, _, _, cx| this.reload(cx))),
                     ),
             )
             .child(
                 h_flex()
-                    .gap(px(8.))
-                    .items_baseline()
-                    .child(
-                        div()
-                            .text_size(px(18.))
-                            .font_weight(FontWeight::BOLD)
-                            .child("Backup"),
-                    )
-                    .child(
-                        div()
-                            .text_size(px(11.5))
-                            .text_color(p.ink_muted)
-                            .child(format!("{count} backup tersimpan")),
-                    ),
+                    .gap(px(12.))
+                    .items_center()
+                    .child(palette::screen_head(
+                        "Backup",
+                        &format!("{count} backup tersimpan · tiap penulisan config membuat satu"),
+                        &p,
+                    ))
+                    .child(div().flex_1()),
             )
             .child(
                 v_flex()
@@ -220,14 +212,14 @@ impl HistoryView {
         let files_count = backup.files.len();
 
         h_flex()
-            .gap(px(10.))
+            .gap(px(12.))
             .items_center()
-            .p(px(12.))
-            .rounded(px(12.))
+            .p(px(14.))
+            .rounded(px(14.))
             .bg(p.surface)
             .border_1()
             .border_color(p.line)
-            .shadow_2xs()
+            .shadow_sm()
             .hover(|s| s.border_color(p.line_strong))
             .child(
                 v_flex()
@@ -240,32 +232,29 @@ impl HistoryView {
                             .items_center()
                             .child(
                                 div()
-                                    .text_size(px(12.5))
+                                    .text_size(px(palette::type_scale::BODY))
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .font_family(palette::MONO)
+                                    .text_color(p.ink)
                                     .child(id.split('-').next().unwrap_or(&id).to_string()),
                             )
                             .child(
                                 div()
-                                    .text_size(px(10.5))
+                                    .text_size(px(11.5))
                                     .text_color(p.ink_muted)
                                     .child(format!("{} berkas", files_count)),
                             )
                             .when(missing > 0, |s| {
-                                s.child(
-                                    div()
-                                        .px(px(5.))
-                                        .rounded(px(4.))
-                                        .bg(p.warn_bg)
-                                        .text_color(p.warn_text)
-                                        .text_size(px(9.5))
-                                        .child(format!("{} hilang", missing)),
-                                )
+                                s.child(palette::chip(
+                                    format!("{} hilang", missing),
+                                    p.warn_bg,
+                                    p.warn_text,
+                                ))
                             }),
                     )
                     .child(
                         div()
-                            .text_size(px(10.5))
+                            .text_size(px(11.5))
                             .text_color(p.ink_secondary)
                             .truncate()
                             .child(if files.is_empty() {
@@ -286,15 +275,19 @@ impl HistoryView {
             .child(
                 div()
                     .id(ElementId::Name(format!("restore-{}", backup.id).into()))
-                    .px(px(10.))
-                    .py(px(4.))
-                    .rounded(px(8.))
+                    .px(px(14.))
+                    .h(px(32.))
+                    .flex()
+                    .items_center()
+                    .rounded(px(9.))
                     .bg(p.surface_muted)
                     .border_1()
                     .border_color(p.line)
-                    .text_size(px(11.5))
-                    .text_color(p.ink_muted)
+                    .text_size(px(12.5))
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(p.ink_secondary)
                     .cursor_pointer()
+                    .hover(|s| s.bg(p.brand_soft).text_color(p.brand_text))
                     .child("Restore")
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.confirm_restore(window, cx, &id, p2);

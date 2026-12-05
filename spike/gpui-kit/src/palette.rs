@@ -7,12 +7,115 @@
 
 use gpui_kit::assets::IconName;
 use gpui_kit::component::input::{Input, InputState};
-use gpui_kit::component::{Theme, ThemeMode};
+use gpui_kit::component::{Theme, ThemeMode, v_flex};
 use gpui_kit::*;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 pub const SANS: &str = "Plus Jakarta Sans";
 pub const MONO: &str = "JetBrains Mono";
+
+/// Skala tipe revamp: lima tingkat yang proporsional.
+///
+/// Masalah lama: hampir semua teks menumpuk di 10–13 px sehingga layar
+/// terbaca datar dan kaku. Sekarang judul (TITLE) jauh di atas badan (BODY),
+/// caption (CAP) jauh di bawahnya — mata langsung tahu mana yang penting
+/// tanpa harus membaca.
+pub mod type_scale {
+    /// Judul layar (22): nama harness, "Pengaturan", "Backup".
+    pub const TITLE: f32 = 22.;
+    /// Judul kartu / nama provider / judul dialog (15).
+    pub const HEADING: f32 = 15.;
+    /// Badan teks (13.5): isi utama yang dibaca.
+    pub const BODY: f32 = 13.5;
+    /// Keterangan pendukung (11.5): sub-judul, hint, path.
+    #[allow(dead_code)]
+    pub const SUB: f32 = 11.5;
+    /// Caption / label seksi / chip (10.5).
+    pub const CAP: f32 = 10.5;
+}
+
+/// Kicker seksi: label kecil huruf kapital di atas judul, misalnya
+/// "HARNESS" di sidebar atau "BERKAS CONFIG" di kartu.
+///
+/// Satu helper supaya semua kicker konsisten: 10 px, SEMIBOLD, warna muted.
+pub fn kicker(text: &str) -> Div {
+    use type_scale as t;
+    div()
+        .text_size(px(t::CAP - 0.5))
+        .font_weight(FontWeight::SEMIBOLD)
+        .text_color(h(0x8a7f6f))
+        .child(text.to_string())
+}
+
+/// Judul layar + sub-judul dalam satu paket. Judul 22 px BOLD dengan
+/// line-height lega; sub 12.5 px warna sekunder. Menggantikan pasangan
+/// div 18–20 px + 11 px yang tersebar di tiap layar.
+pub fn screen_head(title: &str, sub: &str, p: &Palette) -> Div {
+    use type_scale as t;
+    v_flex()
+        .gap(px(3.))
+        .child(
+            div()
+                .text_size(px(t::TITLE))
+                .font_weight(FontWeight::BOLD)
+                .line_height(relative(1.2))
+                .text_color(p.ink)
+                .child(title.to_string()),
+        )
+        .child(
+            div()
+                .text_size(px(12.5))
+                .line_height(relative(1.45))
+                .text_color(p.ink_secondary)
+                .child(sub.to_string()),
+        )
+}
+
+/// Kartu standar revamp: sudut 14, padding 16, bayangan nyata.
+///
+/// Masalah lama: kartu lama padding 10–14, radius 12, shadow_2xs — kartu
+/// menyatu dengan kanvas dan layar terlihat seperti lautan kotak. Sekarang
+/// kartu punya napas (padding 16) dan terangkat (shadow_sm).
+pub fn card(p: &Palette) -> Div {
+    div()
+        .w_full()
+        .flex_shrink_0()
+        .p(px(16.))
+        .gap(px(10.))
+        .rounded(px(14.))
+        .bg(p.surface)
+        .border_1()
+        .border_color(p.line)
+        .shadow_sm()
+}
+
+/// Chip status kecil: 10.5 px, padding lega, sudut penuh.
+pub fn chip(text: impl Into<SharedString>, bg: Hsla, fg: Hsla) -> Div {
+    let text: SharedString = text.into();
+    div()
+        .px(px(8.))
+        .py(px(2.))
+        .rounded_full()
+        .bg(bg)
+        .text_color(fg)
+        .text_size(px(type_scale::CAP))
+        .font_weight(FontWeight::MEDIUM)
+        .child(text)
+}
+
+/// Chip mono: untuk id, path, angka teknis. Bedanya dari [`chip`] hanya font.
+pub fn chip_mono(text: impl Into<SharedString>, bg: Hsla, fg: Hsla) -> Div {
+    let text: SharedString = text.into();
+    div()
+        .px(px(7.))
+        .py(px(1.))
+        .rounded(px(5.))
+        .bg(bg)
+        .text_color(fg)
+        .text_size(px(9.5))
+        .font_family(MONO)
+        .child(text)
+}
 
 #[derive(Clone, Copy)]
 pub struct Palette {
@@ -45,17 +148,20 @@ pub fn h(hex: u32) -> Hsla {
 impl Palette {
     pub fn light() -> Self {
         Self {
-            canvas: h(0xfaf7f2),
+            // Ruang kerja krem hangat; kartu putih di atasnya terbaca jelas
+            // tanpa garis tebal. Kontras kanvas↔kartu jadi pembatas utama.
+            canvas: h(0xf3eee7),
             surface: h(0xffffff),
-            surface_muted: h(0xf5f1ea),
-            line: h(0xe8e1d6),
-            line_strong: h(0xd9d0c2),
-            ink: h(0x221f1b),
-            ink_secondary: h(0x6b6459),
-            ink_muted: h(0x756d62),
-            brand: h(0x8c3345),
-            brand_hover: h(0x7a2a3b),
-            brand_text: h(0x7a2a3b),
+            surface_muted: h(0xece5d8),
+            line: h(0xe3d9c8),
+            line_strong: h(0xcbbfa9),
+            ink: h(0x26211b),
+            ink_secondary: h(0x6f6455),
+            ink_muted: h(0x877c6b),
+            // Brand: maroon bata yang lebih hidup.
+            brand: h(0x9b3a4d),
+            brand_hover: h(0x862b3e),
+            brand_text: h(0x862b3e),
             brand_soft: h(0xf7e5e8),
             on_brand: h(0xffffff),
             ok_bg: h(0xe7f6ee),
@@ -214,15 +320,20 @@ pub fn toggle_dark(cx: &mut App) {
 /// yang dibangun dari tema bawaan, bukan dari `ThemeColor` yang kita timpa —
 /// hasilnya tombol tampil gelap, bukan maroon. Elemen ini memakai token palet
 /// langsung supaya warnanya pasti sama dengan sisa UI.
+///
+/// Revamp: tinggi 34 px (dari ±26), radius 9, teks 13 px SEMIBOLD, dan
+/// `line_height` longgar supaya tombolnya terlihat lapang, bukan penuh.
 pub fn brand_button(p: &Palette, id: &'static str, label: &'static str) -> Stateful<Div> {
     div()
         .id(id)
-        .px(px(11.))
-        .py(px(5.))
-        .rounded(px(8.))
+        .px(px(14.))
+        .h(px(34.))
+        .flex()
+        .items_center()
+        .rounded(px(9.))
         .bg(p.brand)
         .text_color(p.on_brand)
-        .text_size(px(12.))
+        .text_size(px(type_scale::BODY))
         .font_weight(FontWeight::SEMIBOLD)
         .cursor_pointer()
         .hover(|s| s.bg(p.brand_hover))
@@ -234,16 +345,37 @@ pub fn brand_button(p: &Palette, id: &'static str, label: &'static str) -> State
 pub fn soft_button(p: &Palette, id: &'static str, label: &'static str) -> Stateful<Div> {
     div()
         .id(id)
-        .px(px(11.))
-        .py(px(5.))
-        .rounded(px(8.))
+        .px(px(14.))
+        .h(px(34.))
+        .flex()
+        .items_center()
+        .rounded(px(9.))
         .bg(p.surface)
         .border_1()
         .border_color(p.line)
         .text_color(p.ink_secondary)
-        .text_size(px(12.))
+        .text_size(px(type_scale::BODY))
+        .font_weight(FontWeight::MEDIUM)
         .cursor_pointer()
         .hover(|s| s.bg(p.surface_muted).border_color(p.line_strong))
+        .child(label.to_string())
+}
+
+/// Tombol ghost: tanpa latar, hanya teks. Untuk aksi pelengkap.
+#[allow(dead_code)] // seam untuk view lain
+pub fn ghost_button(p: &Palette, id: &'static str, label: &'static str) -> Stateful<Div> {
+    div()
+        .id(id)
+        .px(px(10.))
+        .h(px(30.))
+        .flex()
+        .items_center()
+        .rounded(px(8.))
+        .text_color(p.ink_secondary)
+        .text_size(px(12.5))
+        .font_weight(FontWeight::MEDIUM)
+        .cursor_pointer()
+        .hover(|s| s.bg(p.surface_muted).text_color(p.ink))
         .child(label.to_string())
 }
 
@@ -252,19 +384,22 @@ pub fn soft_button(p: &Palette, id: &'static str, label: &'static str) -> Statef
 /// Default gpui-kit memakai tinggi 24 px (`.small()`) dan latar
 /// `theme.background` — di tema terang itu krem, jadi kotak menyatu dengan
 /// kanvas dan tidak terbaca sebagai input. Di sini latarnya putih kartu,
-/// garisnya `p.line`, tingginya 36 px, dan ikon kiri memberi petunjuk isi.
+/// garisnya `p.line`, tingginya 38 px, dan ikon kiri memberi petunjuk isi.
+///
+/// Revamp: tinggi 38 (dari 36), radius 10, teks 13.5 px — supaya proporsional
+/// dengan tombol 34 px dan mudah diklik.
 pub fn text_input(p: &Palette, state: &Entity<InputState>, icon: IconName) -> Input {
     Input::new(state)
-        .h(px(36.))
-        .text_size(px(12.5))
-        .rounded(px(9.))
+        .h(px(38.))
+        .text_size(px(type_scale::BODY))
+        .rounded(px(10.))
         .bg(p.surface)
         .border_1()
         .border_color(p.line)
         .prefix(
             div()
-                .pr(px(2.))
-                .text_size(px(13.))
+                .pr(px(3.))
+                .text_size(px(14.))
                 .text_color(p.ink_muted)
                 .child(icon),
         )

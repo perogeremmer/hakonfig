@@ -166,12 +166,12 @@ impl Render for SettingsView {
                             .flex()
                             .items_center()
                             .justify_center()
-                            .size(px(34.))
+                            .size(px(38.))
                             .flex_shrink_0()
-                            .rounded(px(10.))
+                            .rounded(px(11.))
                             .bg(p.brand_soft)
                             .text_color(p.brand_text)
-                            .text_size(px(16.))
+                            .text_size(px(18.))
                             .font_weight(FontWeight::BOLD)
                             .child("H"),
                     )
@@ -181,14 +181,15 @@ impl Render for SettingsView {
                             .min_w_0()
                             .child(
                                 div()
-                                    .text_size(px(14.))
+                                    .text_size(px(palette::type_scale::HEADING))
                                     .font_weight(FontWeight::BOLD)
+                                    .text_color(p.ink)
                                     .child("Hakonfig"),
                             )
                             .child(
                                 div()
                                     .truncate()
-                                    .text_size(px(10.5))
+                                    .text_size(px(11.5))
                                     .font_family(palette::MONO)
                                     .text_color(p.ink_muted)
                                     .child("spike GPUI Kit · read-only"),
@@ -201,7 +202,6 @@ impl Render for SettingsView {
                     ))
                     .child(chip_text("MIT", p.ok_bg, p.ok_text)),
             )
-            .child(div().h(px(1.)).w_full().bg(p.line))
             .child(row(
                 l.about_source,
                 "github.com/perogeremmer/hakonfig".to_string(),
@@ -224,24 +224,10 @@ impl Render for SettingsView {
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
-                    .p(px(20.))
-                    .gap(px(12.))
-                    .child(
-                        v_flex()
-                            .gap(px(3.))
-                            .child(
-                                div()
-                                    .text_size(px(20.))
-                                    .font_weight(FontWeight::BOLD)
-                                    .child(l.title),
-                            )
-                            .child(
-                                div()
-                                    .text_size(px(12.5))
-                                    .text_color(p.ink_secondary)
-                                    .child(l.subtitle),
-                            ),
-                    )
+                    .px(px(24.))
+                    .py(px(20.))
+                    .gap(px(14.))
+                    .child(palette::screen_head(l.title, l.subtitle, &p))
                     .child(appearance)
                     .child(language)
                     .child(about),
@@ -249,26 +235,13 @@ impl Render for SettingsView {
     }
 }
 
-/// Kartu bagian: bg surface, border line, rounded 12, padding 14.
+/// Kartu bagian: sama dengan kartu standar di seluruh aplikasi.
 fn card(p: &Palette) -> Div {
-    div()
-        .w_full()
-        .flex_shrink_0()
-        .p(px(14.))
-        .gap(px(10.))
-        .rounded(px(12.))
-        .bg(p.surface)
-        .border_1()
-        .border_color(p.line)
-        .shadow_2xs()
+    palette::card(p)
 }
 
-fn card_title(text: &str, p: &Palette) -> Div {
-    div()
-        .text_size(px(10.))
-        .font_weight(FontWeight::SEMIBOLD)
-        .text_color(p.ink_muted)
-        .child(text.to_uppercase())
+fn card_title(text: &str, _p: &Palette) -> Div {
+    palette::kicker(text)
 }
 
 fn row_label<'a>(label: &'a str, p: &Palette) -> Div {
@@ -297,16 +270,7 @@ fn row(label: &str, value: String, p: &Palette) -> Div {
 }
 
 fn chip_text(text: impl Into<SharedString>, bg: Hsla, fg: Hsla) -> Div {
-    let text: SharedString = text.into();
-    div()
-        .px(px(7.))
-        .py(px(1.))
-        .rounded_full()
-        .bg(bg)
-        .text_color(fg)
-        .text_size(px(10.))
-        .font_family(palette::MONO)
-        .child(text)
+    palette::chip_mono(text, bg, fg)
 }
 
 /// Pil tema. Sengaja memakai closure mentah (bukan `cx.listener`):
@@ -321,11 +285,14 @@ fn theme_pill(
 ) -> Stateful<Div> {
     div()
         .id(id)
-        .px(px(12.))
-        .py(px(6.))
+        .px(px(14.))
+        .h(px(32.))
+        .flex()
+        .items_center()
         .rounded_full()
         .cursor_pointer()
-        .text_size(px(12.))
+        .text_size(px(12.5))
+        .font_weight(FontWeight::MEDIUM)
         .when(active, |s| {
             s.bg(p.brand_soft)
                 .text_color(p.brand_text)
@@ -351,10 +318,13 @@ fn lang_pill(
 ) -> Stateful<Div> {
     div()
         .id(id)
-        .px(px(11.))
-        .py(px(5.))
+        .px(px(14.))
+        .h(px(32.))
+        .flex()
+        .items_center()
         .rounded(px(8.))
-        .text_size(px(12.))
+        .text_size(px(12.5))
+        .font_weight(FontWeight::MEDIUM)
         .cursor_pointer()
         .when(active, |s| {
             s.bg(p.brand_soft)

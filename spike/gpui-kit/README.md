@@ -25,6 +25,12 @@ pilihan), `fresh-harness.png` (setelah memilih Pi: kotak AKSI muncul),
 `fresh-settings.png`, plus versi `-dark` dari semuanya. Dibuat ulang dengan
 `./shot.sh --fresh` (tambah `--dark`).
 
+**Tipografi & ruang** (revamp `spike/revamp-ui`): teks memakai lima tingkat
+ukuran (22 / 15 / 13.5 / 11.5 / 10.5 px) dengan jarak baris longgar, kartu
+selalu padding 16 + radius 14, tombol 34 px, input 38 px. Konten dibatasi
+1180 px dan dipusatkan, sidebar punya panel ringkasan — supaya tidak ada
+larea kosong yang besar.
+
 Ukuran teks diatur **skala tampilan**: pilihan 90/100/115/130/150% di
 Pengaturan, bawaan **115%** (13 px terasa kecil di layar besar). Skala
 mengalikan teks, jarak, ikon, dan radius sekaligus lewat `palette::px`.

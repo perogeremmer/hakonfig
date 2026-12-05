@@ -50,7 +50,7 @@ impl Filter {
 }
 
 pub fn render(app: &App, p: &Palette, cx: &mut Context<App>) -> impl IntoElement {
-    let mut column = v_flex().w_full().gap(px(12.));
+    let mut column = v_flex().w_full().gap(px(14.));
 
     if app.entries.is_empty() {
         return v_flex()
@@ -243,27 +243,23 @@ pub fn render(app: &App, p: &Palette, cx: &mut Context<App>) -> impl IntoElement
     let providers = app.visible_providers();
     column = column.child(
         h_flex()
-            .gap(px(8.))
+            .gap(px(10.))
             .items_center()
             .child(
                 div()
-                    .text_size(px(14.))
-                    .font_weight(FontWeight::BOLD)
+                    .text_size(px(palette::type_scale::HEADING))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(p.ink)
                     .child("Providers"),
             )
-            .child(
-                div()
-                    .px(px(7.))
-                    .py(px(1.))
-                    .rounded_full()
-                    .bg(p.neutral_bg)
-                    .text_color(p.neutral_text)
-                    .text_size(px(10.5))
-                    .child(entry.provider_count.to_string()),
-            )
+            .child(palette::chip(
+                entry.provider_count.to_string(),
+                p.neutral_bg,
+                p.neutral_text,
+            ))
             .child(div().flex_1())
             .child(
-                div().w(px(280.)).child(palette::text_input(
+                div().w(px(300.)).child(palette::text_input(
                     p,
                     &app.query,
                     IconName::Search,
@@ -279,10 +275,13 @@ pub fn render(app: &App, p: &Palette, cx: &mut Context<App>) -> impl IntoElement
                 .id(ElementId::Name(
                     format!("filter-{}", filter.label()).into(),
                 ))
-                .px(px(9.))
-                .py(px(3.))
+                .px(px(11.))
+                .h(px(30.))
+                .flex()
+                .items_center()
                 .rounded_full()
-                .text_size(px(11.))
+                .text_size(px(12.))
+                .font_weight(FontWeight::MEDIUM)
                 .when(active, |s| {
                     s.bg(p.brand_soft)
                         .text_color(p.brand_text)
@@ -304,17 +303,17 @@ pub fn render(app: &App, p: &Palette, cx: &mut Context<App>) -> impl IntoElement
     }
     column = column.child(chips);
 
-    let mut grid = h_flex().flex_wrap().gap(px(12.)).items_start();
+    let mut grid = h_flex().flex_wrap().gap(px(14.)).items_start();
     if providers.is_empty() && entry.error.is_none() {
         grid = grid.child(
             v_flex()
                 .w_full()
-                .py(px(30.))
+                .py(px(48.))
                 .items_center()
-                .gap(px(4.))
+                .gap(px(6.))
                 .child(
                     div()
-                        .text_size(px(13.))
+                        .text_size(px(palette::type_scale::BODY))
                         .font_weight(FontWeight::MEDIUM)
                         .child(if app.query_text.trim().is_empty() {
                             "Belum ada provider di harness ini."
@@ -354,11 +353,15 @@ pub fn render(app: &App, p: &Palette, cx: &mut Context<App>) -> impl IntoElement
     // punya `overflow_y_scroll`, sehingga pada harness besar (pi: 5 provider,
     // 322 model) kartu di atas memakan seluruh tinggi dan grid-nya menyusut
     // sampai tak bisa digulir sama sekali.
+    // Revamp: area konten dibatasi lebar comfortable (820 px) supaya baris
+    // tidak terlalu panjang di layar besar, dan justify_center supaya kolom
+    // konten tidak menempel tepi kiri saat jendela lebar.
     v_flex()
         .flex_1()
         .min_w_0()
         .min_h_0()
-        .p(px(20.))
+        .px(px(24.))
+        .py(px(20.))
         .child(
             v_flex()
                 .id("providers-scroll")
@@ -366,7 +369,14 @@ pub fn render(app: &App, p: &Palette, cx: &mut Context<App>) -> impl IntoElement
                 .min_h_0()
                 .w_full()
                 .overflow_y_scroll()
-                .child(column),
+                .child(
+                    v_flex()
+                        .w_full()
+                        .max_w(px(1180.))
+                        .mx_auto()
+                        .gap(px(14.))
+                        .child(column),
+                ),
         )
 }
 
@@ -389,64 +399,87 @@ fn actions_card(_app: &App, p: &Palette, cx: &mut Context<App>) -> impl IntoElem
     ];
 
     let card = v_flex()
-        .gap(px(4.))
-        .p(px(8.))
-        .rounded(px(12.))
+        .gap(px(10.))
+        .p(px(16.))
+        .rounded(px(14.))
         .bg(p.surface)
         .border_1()
         .border_color(p.line)
+        .shadow_sm()
         .child(
-            div()
-                .px(px(6.))
-                .pt(px(2.))
-                .text_size(px(10.))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(p.ink_muted)
-                .child("AKSI"),
+            h_flex()
+                .px(px(2.))
+                .gap(px(8.))
+                .items_center()
+                .child(palette::kicker("AKSI"))
+                .child(div().flex_1())
+                .child(
+                    div()
+                        .text_size(px(11.5))
+                        .text_color(p.ink_muted)
+                        .child("Tambah provider dan riwayat backup"),
+                ),
         );
 
-    // Dua aksi berdampingan supaya tidak memakan tinggi layar.
-    let mut row = h_flex().gap(px(6.)).items_stretch();
+    // Dua aksi berdampingan supaya tidak memakan tinggi layar. Tombolnya
+    // dibuat tinggi (46 px) dengan ikon besar supaya jelas bisa diklik.
+    let mut row = h_flex().gap(px(10.)).items_stretch();
     for (nav, icon, label, hint) in rows {
         row = row.child(
             h_flex()
                 .id(ElementId::Name(format!("act-{}", nav.label()).into()))
                 .flex_1()
                 .min_w_0()
-                .gap(px(9.))
-                .px(px(8.))
-                .py(px(7.))
-                .rounded(px(9.))
+                .gap(px(11.))
+                .px(px(12.))
+                .h(px(48.))
+                .rounded(px(10.))
                 .items_center()
                 .cursor_pointer()
-                .hover(|s| s.bg(p.canvas))
+                .bg(p.surface_muted)
+                .border_1()
+                .border_color(p.line)
+                .hover(|s| s.bg(p.brand_soft).border_color(p.brand))
                 .child(
                     div()
                         .flex()
                         .items_center()
                         .justify_center()
-                        .size(px(24.))
+                        .size(px(28.))
                         .flex_shrink_0()
-                        .rounded(px(7.))
+                        .rounded(px(8.))
                         .bg(p.brand_soft)
                         .text_color(p.brand_text)
-                        .text_size(px(13.))
+                        .text_size(px(15.))
                         .child(icon),
                 )
                 .child(
                     v_flex()
                         .flex_1()
                         .min_w_0()
-                        .child(div().text_size(px(12.5)).child(label))
+                        .gap(px(1.))
+                        .child(
+                            div()
+                                .text_size(px(palette::type_scale::BODY))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(p.ink)
+                                .child(label),
+                        )
                         .child(
                             div()
                                 .truncate()
-                                .text_size(px(10.5))
+                                .text_size(px(11.5))
                                 .text_color(p.ink_muted)
                                 .child(hint),
                         ),
                 )
-                .flex_1()
+                .child(
+                    div()
+                        .flex_shrink_0()
+                        .text_size(px(15.))
+                        .text_color(p.ink_muted)
+                        .child("›"),
+                )
                 .on_click(cx.listener(move |this, _, window, cx| this.set_nav(nav, window, cx))),
         );
     }
@@ -462,36 +495,39 @@ fn harness_header(
 ) -> impl IntoElement {
     let dark = palette::dark(cx);
     v_flex()
-        .gap(px(3.))
+        .gap(px(5.))
         .child(
             h_flex()
-                .gap(px(12.))
+                .gap(px(13.))
                 .items_center()
                 .child(
                     div()
                         .flex()
                         .items_center()
                         .justify_center()
-                        .size(px(36.))
-                        .rounded(px(10.))
+                        .size(px(42.))
+                        .flex_shrink_0()
+                        .rounded(px(12.))
                         .bg(p.brand_soft)
-                        .child(logos::logo(cx, dark, &entry.id, 26.)),
+                        .child(logos::logo(cx, dark, &entry.id, 30.)),
                 )
                 .child(
                     h_flex()
-                        .gap(px(8.))
+                        .gap(px(10.))
                         .items_center()
                         .child(
                             div()
-                                .text_size(px(20.))
+                                .text_size(px(palette::type_scale::TITLE))
                                 .font_weight(FontWeight::BOLD)
+                                .line_height(relative(1.2))
+                                .text_color(p.ink)
                                 .child(entry.name.clone()),
                         )
                         .when_some(entry.version.clone(), |s, v| {
                             s.child(
                                 div()
-                                    .px(px(7.))
-                                    .py(px(1.))
+                                    .px(px(8.))
+                                    .py(px(2.))
                                     .rounded_full()
                                     .bg(p.neutral_bg)
                                     .text_color(p.neutral_text)
@@ -502,8 +538,8 @@ fn harness_header(
                         })
                         .child(
                             div()
-                                .text_size(px(11.5))
-                                .text_color(p.ink_muted)
+                                .text_size(px(12.5))
+                                .text_color(p.ink_secondary)
                                 .child(format!(
                                     "{} provider · {} model",
                                     entry.provider_count,
@@ -532,26 +568,32 @@ fn harness_header(
                 ),
         )
         .child(
-            div()
-                .pl(px(48.))
-                .text_size(px(11.))
-                .font_family(palette::MONO)
-                .text_color(p.ink_muted)
-                .truncate()
-                .child(entry.config_path.clone()),
+            h_flex()
+                .pl(px(55.))
+                .gap(px(12.))
+                .items_center()
+                .child(
+                    div()
+                        .truncate()
+                        .flex_1()
+                        .text_size(px(11.))
+                        .font_family(palette::MONO)
+                        .text_color(p.ink_muted)
+                        .child(entry.config_path.clone()),
+                )
+                .when(app.load_ms > 0, |s| {
+                    s.child(
+                        div()
+                            .flex_shrink_0()
+                            .text_size(px(10.5))
+                            .text_color(p.ink_muted)
+                            .child(format!(
+                                "{} ms baca config · versi {} ms",
+                                entry.timings.0, entry.timings.1
+                            )),
+                    )
+                }),
         )
-        .when(app.load_ms > 0, |s| {
-            s.child(
-                div()
-                    .pl(px(48.))
-                    .text_size(px(10.))
-                    .text_color(p.ink_muted)
-                    .child(format!(
-                        "{} ms baca config · versi {} ms",
-                        entry.timings.0, entry.timings.1
-                    )),
-            )
-        })
 }
 
 /// Berkas config yang dikelola harness ini, dengan tombol buka folder.
@@ -580,17 +622,18 @@ fn config_files_card(
                 .id(ElementId::Name(format!("open-{}", file.path).into()))
                 .gap(px(8.))
                 .items_center()
-                .px(px(8.))
-                .py(px(4.))
-                .rounded(px(7.))
+                .px(px(10.))
+                .h(px(32.))
+                .rounded(px(8.))
                 .cursor_pointer()
                 .hover(|s| s.bg(p.surface_muted))
                 .on_click(move |_, _, _| open_folder(&dir))
                 .child(
                     div()
-                        .w(px(96.))
+                        .w(px(110.))
                         .flex_shrink_0()
-                        .text_size(px(11.))
+                        .text_size(px(12.))
+                        .font_weight(FontWeight::MEDIUM)
                         .text_color(p.ink_secondary)
                         .child(file.role.clone()),
                 )
@@ -599,7 +642,7 @@ fn config_files_card(
                         .flex_1()
                         .min_w_0()
                         .truncate()
-                        .text_size(px(10.))
+                        .text_size(px(10.5))
                         .font_family(palette::MONO)
                         .text_color(p.ink_muted)
                         .child(file.path.clone()),
@@ -615,18 +658,15 @@ fn config_files_card(
                             .child("kredensial"),
                     )
                 })
+                .child(palette::chip(
+                    if file.exists { "ada" } else { "belum ada" },
+                    if file.exists { p.ok_bg } else { p.neutral_bg },
+                    if file.exists { p.ok_text } else { p.neutral_text },
+                ))
                 .child(
                     div()
-                        .px(px(5.))
-                        .rounded(px(4.))
-                        .bg(if file.exists { p.ok_bg } else { p.neutral_bg })
-                        .text_color(if file.exists { p.ok_text } else { p.neutral_text })
-                        .text_size(px(9.))
-                        .child(if file.exists { "ada" } else { "belum ada" }),
-                )
-                .child(
-                    div()
-                        .text_size(px(9.5))
+                        .flex_shrink_0()
+                        .text_size(px(11.))
                         .text_color(p.ink_muted)
                         .child("buka folder"),
                 ),
@@ -634,31 +674,26 @@ fn config_files_card(
     }
 
     v_flex()
-        .gap(px(4.))
-        .p(px(10.))
-        .rounded(px(12.))
+        .w_full()
+        .gap(px(10.))
+        .p(px(16.))
+        .rounded(px(14.))
         .bg(p.surface)
         .border_1()
         .border_color(p.line)
-        .shadow_2xs()
+        .shadow_sm()
         .child(
             h_flex()
-                .px(px(8.))
-                .gap(px(6.))
+                .px(px(2.))
+                .gap(px(10.))
                 .items_center()
-                .child(
-                    div()
-                        .text_size(px(9.5))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(p.ink_muted)
-                        .child("BERKAS CONFIG"),
-                )
+                .child(palette::kicker("BERKAS CONFIG"))
                 .child(div().flex_1())
                 .child(
                     div()
-                        .text_size(px(9.5))
+                        .text_size(px(11.5))
                         .text_color(p.ink_muted)
-                        .child("klik untuk membuka folder"),
+                        .child("klik baris untuk membuka folder"),
                 ),
         )
         .child(rows)
@@ -694,20 +729,15 @@ fn default_model_card(
 ) -> impl IntoElement {
     let has_default = default.is_some();
     v_flex()
-        .gap(px(3.))
-        .p(px(14.))
-        .rounded(px(12.))
+        .w_full()
+        .gap(px(10.))
+        .p(px(16.))
+        .rounded(px(14.))
         .bg(p.surface)
         .border_1()
         .border_color(p.line)
-        .shadow_2xs()
-        .child(
-            div()
-                .text_size(px(10.))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(p.ink_muted)
-                .child("DEFAULT MODEL"),
-        )
+        .shadow_sm()
+        .child(palette::kicker("DEFAULT MODEL"))
         .child(
             h_flex()
                 .gap(px(8.))
@@ -725,9 +755,9 @@ fn default_model_card(
                     .child(
                         div()
                             .truncate()
-                            .text_size(px(12.5))
+                            .text_size(px(palette::type_scale::BODY))
                             .font_family(palette::MONO)
-                            .text_color(p.ink_secondary)
+                            .text_color(p.ink)
                             .child(model.clone()),
                     )
                 })
@@ -782,14 +812,14 @@ fn provider_card(
 
     v_flex()
         .id(format!("provider-{}", provider.id))
-        .w(px(276.))
-        .gap(px(10.))
-        .p(px(13.))
+        .w(px(300.))
+        .gap(px(9.))
+        .p(px(14.))
         .rounded(px(14.))
         .bg(p.surface)
         .border_1()
         .border_color(p.line)
-        .shadow_2xs()
+        .shadow_sm()
         .hover(|s| s.border_color(p.line_strong))
         .when(!enabled, |s| s.opacity(0.62))
         .child(
@@ -801,11 +831,11 @@ fn provider_card(
                         .flex()
                         .items_center()
                         .justify_center()
-                        .size(px(28.))
+                        .size(px(32.))
                         .flex_shrink_0()
-                        .rounded(px(8.))
+                        .rounded(px(9.))
                         .bg(p.brand_soft)
-                        .child(logos::logo(cx, dark, &provider.id, 20.)),
+                        .child(logos::logo(cx, dark, &provider.id, 22.)),
                 )
                 .child(
                     v_flex()
@@ -818,8 +848,9 @@ fn provider_card(
                                 .child(
                                     div()
                                         .truncate()
-                                        .text_size(px(12.5))
+                                        .text_size(px(palette::type_scale::HEADING))
                                         .font_weight(FontWeight::SEMIBOLD)
+                                        .text_color(p.ink)
                                         .child(provider.name.clone()),
                                 )
                                 .when(!enabled, |s| {
@@ -837,7 +868,7 @@ fn provider_card(
                         .child(
                             div()
                                 .truncate()
-                                .text_size(px(10.))
+                                .text_size(px(10.5))
                                 .font_family(palette::MONO)
                                 .text_color(p.ink_muted)
                                 .child(provider.id.clone()),
@@ -913,43 +944,49 @@ fn provider_card(
                         .child(key_label),
                 ),
         )
+        // Daftar model: 3 baris penuh, bukan 2 model yang dipotong. Ini yang
+        // mengisi ruang kosong di kartu dan langsung memberi info berguna.
         .when(!provider.models.is_empty(), |s| {
-            s.child(
-                h_flex()
-                    .gap(px(4.))
-                    .items_center()
-                    .child(
-                        div()
-                            .truncate()
-                            .flex_1()
-                            .text_size(px(9.5))
-                            .font_family(palette::MONO)
-                            .text_color(p.ink_muted)
-                            .child(
-                                provider
-                                    .models
-                                    .iter()
-                                    .take(2)
-                                    .map(|m| {
-                                        m.name.clone().unwrap_or_else(|| m.id.clone())
-                                    })
-                                    .collect::<Vec<_>>()
-                                    .join(" · "),
-                            ),
-                    )
-                    .when(provider.models.iter().any(|m| m.reasoning), |s| {
-                        s.child(
+            let mut list = v_flex().gap(px(4.));
+            for model in provider.models.iter().take(3) {
+                let name = model.name.clone().unwrap_or_else(|| model.id.clone());
+                list = list.child(
+                    h_flex()
+                        .gap(px(6.))
+                        .items_center()
+                        .child(
                             div()
-                                .px(px(5.))
-                                .py(px(1.))
-                                .rounded(px(4.))
-                                .bg(p.warn_bg)
-                                .text_color(p.warn_text)
-                                .text_size(px(9.))
-                                .child("reasoning"),
+                                .w(px(4.))
+                                .h(px(4.))
+                                .flex_shrink_0()
+                                .rounded_full()
+                                .bg(p.line_strong),
                         )
-                    }),
-            )
+                        .child(
+                            div()
+                                .truncate()
+                                .flex_1()
+                                .text_size(px(11.))
+                                .font_family(palette::MONO)
+                                .text_color(p.ink_secondary)
+                                .child(name),
+                        )
+                        .when(model.reasoning, |s| {
+                            s.child(palette::chip("reasoning", p.warn_bg, p.warn_text))
+                        }),
+                );
+            }
+            let rest = provider.models.len().saturating_sub(3);
+            if rest > 0 {
+                list = list.child(
+                    div()
+                        .pl(px(10.))
+                        .text_size(px(10.5))
+                        .text_color(p.ink_muted)
+                        .child(format!("+{rest} model lain")),
+                );
+            }
+            s.child(list)
         })
         .child(
             div()

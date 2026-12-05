@@ -251,6 +251,38 @@ xdotool search --name "spike gpui-kit" | tail -1 | xargs -I{} import -window {} 
   tema bawaan, bukan `ThemeColor` yang ditimpa — hasilnya hitam, bukan maroon.
   Solusi sementara: `palette::brand_button()`.
 
+### 2026-11-24 03:00 · repo · revamp tampilan (branch spike/revamp-ui)
+- Permintaan: (1) easy to use, (2) pemilihan font tidak kaku, (3) isi ruang
+  sesuai konsep desain, jangan banyak ruang kosong. Semua di branch baru.
+- Branch: `spike/revamp-ui` (dari `spike/gpui-kit`), sudah di-push.
+- Tipografi: sebelum revamp hampir semua teks menumpuk di 9.5–13.5 px
+  (hasil hitung: 14 ukuran berbeda di 5 file), sehingga layar terbaca datar.
+  Sekarang ada `palette::type_scale` dengan lima tingkat — TITLE 22, HEADING 15,
+  BODY 13.5, SUB 11.5, CAP 10.5 — dan `line_height(relative(1.2..1.5))` supaya
+  baris tidak rapat. Semua ukuran lama dipetakan ke tingkat yang benar.
+- Palet: kanvas krem lebih pekat (0xf3eee7) supaya kartu putih jelas-bedanya,
+  brand maroon sedikit lebih hidup (0x9b3a4d). Kartu统一的: padding 16,
+  radius 14, `shadow_sm` (sebelumnya 10–14 / 12 / shadow_2xs).
+- Ruang kosong: area konten dibatasi 1180 px + `mx_auto`, padding 24/20.
+  Sidebar yang tadinya **87% kosong** kini punya panel RINGKASAN (provider,
+  key, model, nama file config) → kosong turun ke 56%. Area konten 23%.
+- Tombol: tinggi 34 px (dari ±26), radius 9, teks 13.5 SEMIBOLD. Input 38 px.
+  Stepper form dapat nomor langkah berbentuk lingkaran.
+- Kartu provider: model yang tampil 2 → 3 baris penuh + "+N model lain", dan
+  kartu jadi 300 px (dari 276) supaya isinya tidak terpotong.
+- Overlay (picker, model picker, aksi, konfirmasi) ikut diseragamkan: radius 16,
+  padding 18, baris lebih tinggi.
+- Verifikasi: build hijau, **nol warning**. Tiap layar diuji lewat delta piksel
+  (bukan tebakan): Tambah 8622 px, Riwayat 8720, Pengaturan 6070, dan
+  add-1 vs add-2 = 11.849 (berbeda nyata, bukan layar yang sama).
+- Temuan penting (waktu debugging): `xdotool search --name` mengembalikan
+  banyak window sia-sia sehingga screenshot sering diambil dari jendela yang
+  salah (1920×1012 vs 1200×820) dan klik mendarat di tempat kosong. Fix:
+  `shot.sh` sekarang memakai `xdotool search --pid $(pgrep -x hakonfig-spike)`
+  dan **mencari posisi tombol dari tangkapan layar** (warna brand_soft untuk
+  ikon AKSI), bukan koordinat mati — tahan perubahan tata letak.
+- `shot.sh` ditulis ulang: `--fresh`, `--dark`, dan finding koordinat dinamis.
+
 ### 2026-11-24 01:20 · repo · pil skala 115/130/150 tidak bisa diklik (selesai)
 - Laporan (dari pengguna): setelah catatan skala dihapus, pil 115/130/150 tidak
   bisa diklik.

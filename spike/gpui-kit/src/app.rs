@@ -684,24 +684,38 @@ impl App {
     fn back_bar(&self, p: &Palette, cx: &mut Context<Self>) -> impl IntoElement {
         h_flex()
             .flex_shrink_0()
-            .px(px(20.))
-            .pt(px(12.))
-            .gap(px(8.))
+            .px(px(24.))
+            .pt(px(16.))
+            .pb(px(2.))
+            .gap(px(10.))
             .items_center()
             .child(
                 h_flex()
                     .id("back-providers")
-                    .gap(px(5.))
-                    .px(px(9.))
-                    .py(px(4.))
-                    .rounded(px(7.))
+                    .gap(px(7.))
+                    .px(px(11.))
+                    .h(px(32.))
+                    .flex()
+                    .items_center()
+                    .rounded(px(9.))
                     .cursor_pointer()
-                    .text_size(px(11.5))
+                    .text_size(px(12.5))
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(p.ink_secondary)
+                    .bg(p.surface)
+                    .border_1()
+                    .border_color(p.line)
                     .hover(|s| s.bg(p.surface_muted).text_color(p.ink))
                     .child(IconName::ArrowLeft)
                     .child("Providers")
                     .on_click(cx.listener(|this, _, window, cx| this.set_nav(Nav::Providers, window, cx))),
+            )
+            .child(
+                div()
+                    .text_size(px(13.))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(p.ink)
+                    .child(self.nav.label()),
             )
             .child(div().flex_1())
     }
@@ -709,9 +723,9 @@ impl App {
     fn topbar(&self, p: &Palette, cx: &mut Context<Self>) -> impl IntoElement {
         h_flex()
             .flex_shrink_0()
-            .px(px(18.))
-            .py(px(11.))
-            .gap(px(10.))
+            .px(px(20.))
+            .h(px(56.))
+            .gap(px(11.))
             .items_center()
             .bg(p.surface)
             .border_b_1()
@@ -721,21 +735,21 @@ impl App {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .size(px(26.))
-                    .rounded(px(8.))
+                    .size(px(30.))
+                    .rounded(px(9.))
                     .bg(p.brand)
                     .text_color(p.on_brand)
-                    .text_size(px(13.))
+                    .text_size(px(15.))
                     .font_weight(FontWeight::BOLD)
                     .child("H"),
             )
             .child(
                 h_flex()
-                    .gap(px(7.))
+                    .gap(px(9.))
                     .items_baseline()
                     .child(
                         div()
-                            .text_size(px(15.))
+                            .text_size(px(16.))
                             .font_weight(FontWeight::BOLD)
                             .child("Hakonfig"),
                     )
@@ -753,10 +767,10 @@ impl App {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .size(px(30.))
-                    .rounded(px(8.))
+                    .size(px(34.))
+                    .rounded(px(9.))
                     .cursor_pointer()
-                    .text_size(px(16.))
+                    .text_size(px(17.))
                     .text_color(if self.nav == Nav::Settings {
                         p.brand_text
                     } else {
@@ -771,36 +785,50 @@ impl App {
 
     fn sidebar(&self, p: &Palette, cx: &mut Context<Self>) -> impl IntoElement {
         let dark = palette::dark(cx);
-        let mut items = v_flex().gap(px(2.)).px(px(10.)).pb(px(4.));
+        let mut items = v_flex().gap(px(3.)).px(px(10.));
         for (ix, entry) in self.entries.iter().enumerate() {
             let selected = ix == self.selected;
             items = items.child(
                 h_flex()
                     .id(("harness", ix))
                     .px(px(10.))
-                    .py(px(8.))
-                    .gap(px(9.))
+                    .h(px(44.))
+                    .gap(px(10.))
                     .items_center()
-                    .rounded(px(9.))
+                    .rounded(px(10.))
                     .when(selected, |s| s.bg(p.surface).shadow_2xs())
-                    .when(!selected, |s| s.hover(|s| s.bg(p.canvas)))
+                    .when(!selected, |s| s.hover(|s| s.bg(p.surface))
+                        .border_1()
+                        .border_color(p.line))
                     .on_click(cx.listener(move |this, _, _, cx| this.select(ix, cx)))
                     .child(
                         div()
                             .flex()
                             .items_center()
                             .justify_center()
-                            .size(px(22.))
+                            .size(px(26.))
                             .flex_shrink_0()
-                            .rounded(px(6.))
+                            .rounded(px(7.))
                             .bg(if selected { p.brand_soft } else { p.neutral_bg })
-                            .child(logos::logo(cx, dark, &entry.id, 15.)),
+                            .child(logos::logo(cx, dark, &entry.id, 17.)),
                     )
                     .child(
                         v_flex()
                             .flex_1()
                             .min_w_0()
-                            .child(div().truncate().text_size(px(12.5)).child(entry.name.clone()))
+                            .gap(px(1.))
+                            .child(
+                                div()
+                                    .truncate()
+                                    .text_size(px(palette::type_scale::BODY))
+                                    .font_weight(if selected {
+                                        FontWeight::SEMIBOLD
+                                    } else {
+                                        FontWeight::MEDIUM
+                                    })
+                                    .text_color(if selected { p.ink } else { p.ink_secondary })
+                                    .child(entry.name.clone()),
+                            )
                             .child(
                                 div()
                                     .text_size(px(10.5))
@@ -818,8 +846,15 @@ impl App {
                     )
                     .child(
                         div()
-                            .text_size(px(10.5))
+                            .px(px(7.))
+                            .h(px(20.))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .rounded_full()
+                            .bg(if selected { p.brand_soft } else { p.neutral_bg })
                             .text_color(if selected { p.brand_text } else { p.ink_muted })
+                            .text_size(px(11.))
                             .font_weight(FontWeight::MEDIUM)
                             .child(entry.provider_count.to_string()),
                     ),
@@ -867,7 +902,7 @@ impl App {
         };
 
         v_flex()
-            .w(px(238.))
+            .w(px(258.))
             .flex_shrink_0()
             .bg(p.surface_muted)
             .border_r_1()
@@ -875,26 +910,21 @@ impl App {
             .child(
                 h_flex()
                     .px(px(20.))
-                    .pt(px(14.))
-                    .pb(px(8.))
-                    .gap(px(6.))
+                    .pt(px(16.))
+                    .pb(px(10.))
+                    .gap(px(8.))
                     .items_baseline()
+                    .child(palette::kicker("HARNESS"))
                     .child(
                         div()
-                            .text_size(px(10.))
-                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_size(px(11.))
                             .text_color(p.ink_muted)
-                            .child("HARNESS"),
-                    )
-                    .child(
-                        div()
-                            .text_size(px(10.))
-                            .text_color(p.ink_muted)
-                            .child(format!("· {}", self.entries.len())),
+                            .child(format!("{} {}", self.entries.len(), "terpasang")),
                     ),
             )
             .child(body)
             .when(!empty, |s| s.child(div().flex_1()))
+            .when(!empty, |s| s.child(self.sidebar_summary(p, cx)))
             .child(
                 h_flex()
                     .id("add-harness")
@@ -902,15 +932,16 @@ impl App {
                     .mb(px(10.))
                     .when(!empty, |s| s.mt(px(4.)))
                     .when(empty, |s| s.mb(px(16.)))
-                    .px(px(10.))
-                    .py(px(8.))
-                    .gap(px(7.))
+                    .px(px(12.))
+                    .h(px(38.))
+                    .gap(px(8.))
                     .items_center()
-                    .rounded(px(9.))
+                    .rounded(px(10.))
                     .border_1()
                     .border_dashed()
                     .border_color(p.line_strong)
-                    .text_size(px(11.5))
+                    .text_size(px(12.5))
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(if empty { p.brand_text } else { p.ink_secondary })
                     .cursor_pointer()
                     .hover(|s| s.bg(p.surface).border_color(p.brand))
@@ -941,6 +972,116 @@ impl App {
             )
     }
 
+    /// Ringkasan harness aktif di kaki sidebar.
+    ///
+    /// Sebelumnya bagian bawah sidebar kosong total (87% kanvas kosong di
+    /// situ) padahal informasinya tersedia: jumlah provider, key, model, dan
+    /// lokasi config. Sekarang ruang kosong itu dipakai untuk hal yang
+    /// benar-benar membantu, bukan decoration.
+    fn sidebar_summary(&self, p: &Palette, _cx: &mut Context<Self>) -> impl IntoElement {
+        let Some(entry) = self.active() else {
+            return div().into_any_element();
+        };
+        let with_key = entry
+            .snapshot
+            .as_ref()
+            .map(|s| s.providers.iter().filter(|pr| pr.has_key).count())
+            .unwrap_or(entry.connected_count);
+        let models = entry.model_count();
+
+        let mut stats = v_flex().gap(px(7.));
+        for (label, value) in [
+            ("Provider", entry.provider_count.to_string()),
+            ("Punya key", with_key.to_string()),
+            ("Model", models.to_string()),
+        ] {
+            stats = stats.child(
+                h_flex()
+                    .gap(px(8.))
+                    .items_center()
+                    .child(
+                        div()
+                            .flex_1()
+                            .text_size(px(11.5))
+                            .text_color(p.ink_muted)
+                            .child(label),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(12.5))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(p.ink)
+                            .child(value),
+                    ),
+            );
+        }
+
+        v_flex()
+            .mx(px(10.))
+            .mb(px(10.))
+            .p(px(13.))
+            .gap(px(11.))
+            .rounded(px(12.))
+            .bg(p.surface)
+            .border_1()
+            .border_color(p.line)
+            .shadow_2xs()
+            .child(
+                h_flex()
+                    .gap(px(8.))
+                    .items_center()
+                    .child(palette::kicker("RINGKASAN"))
+                    .child(div().flex_1())
+                    .child(
+                        div()
+                            .text_size(px(10.5))
+                            .font_family(palette::MONO)
+                            .text_color(p.ink_muted)
+                            .child(entry.name.clone()),
+                    ),
+            )
+            .child(stats)
+            .child(
+                div()
+                    .h(px(1.))
+                    .w_full()
+                    .bg(p.line),
+            )
+            .child(
+                h_flex()
+                    .gap(px(7.))
+                    .items_center()
+                    .child(
+                        div()
+                            .text_size(px(11.))
+                            .text_color(p.ink_muted)
+                            .child("Config"),
+                    )
+                    .child(
+                        div()
+                            .truncate()
+                            .flex_1()
+                            .text_size(px(10.))
+                            .font_family(palette::MONO)
+                            .text_color(p.ink_muted)
+                            .child(
+                                std::path::Path::new(&entry.config_path)
+                                    .file_name()
+                                    .map(|s| s.to_string_lossy().to_string())
+                                    .unwrap_or_else(|| entry.config_path.clone()),
+                            ),
+                    ),
+            )
+            .child(
+                div()
+                    .text_size(px(10.5))
+                    .line_height(relative(1.4))
+                    .text_color(p.ink_muted)
+                    .child("Perubahan menulis config dan membuat backup otomatis."),
+            )
+            .into_any_element()
+    }
+
     /// Modal pemilih harness. Menampilkan seluruh harness yang dikenal core;
     /// yang sudah terpasang ditandai, yang sudah ada di sidebar tidak
     /// diduplikasi saat diklik.
@@ -965,11 +1106,11 @@ impl App {
             options = options.child(
                 h_flex()
                     .id(ElementId::Name(format!("pick-{id}").into()))
-                    .px(px(10.))
-                    .py(px(9.))
-                    .gap(px(10.))
+                    .px(px(12.))
+                    .h(px(52.))
+                    .gap(px(12.))
                     .items_center()
-                    .rounded(px(9.))
+                    .rounded(px(11.))
                     .border_1()
                     .border_color(if selected { p.brand } else { p.line })
                     .cursor_pointer()
@@ -996,8 +1137,9 @@ impl App {
                                     .items_center()
                                     .child(
                                         div()
-                                            .text_size(px(12.5))
-                                            .font_weight(FontWeight::MEDIUM)
+                                            .text_size(px(palette::type_scale::BODY))
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .text_color(p.ink)
                                             .child(info.name.clone()),
                                     )
                                     .when(info.experimental, |s| {
@@ -1016,22 +1158,12 @@ impl App {
                             .child(
                                 div()
                                     .truncate()
-                                    .text_size(px(10.5))
+                                    .text_size(px(11.5))
                                     .text_color(p.ink_muted)
                                     .child(info.notes.clone()),
                             ),
                     )
-                    .child(
-                        div()
-                            .flex_shrink_0()
-                            .px(px(6.))
-                            .py(px(2.))
-                            .rounded_full()
-                            .bg(chip.1)
-                            .text_color(chip.2)
-                            .text_size(px(9.5))
-                            .child(chip.0),
-                    )
+                    .child(palette::chip(chip.0, chip.1, chip.2))
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.add_harness(id.clone(), cx)
                     })),
@@ -1052,10 +1184,10 @@ impl App {
             .child(
                 v_flex()
                     .id("picker-card")
-                    .w(px(430.))
-                    .gap(px(10.))
-                    .p(px(14.))
-                    .rounded(px(14.))
+                    .w(px(480.))
+                    .gap(px(12.))
+                    .p(px(18.))
+                    .rounded(px(16.))
                     .bg(p.surface)
                     .border_1()
                     .border_color(p.line)
@@ -1146,11 +1278,11 @@ impl App {
                             .id(ElementId::Name(
                                 format!("pick-model-{}-{}", provider.id, model.id).into(),
                             ))
-                            .px(px(10.))
-                            .py(px(6.))
-                            .gap(px(8.))
+                            .px(px(11.))
+                            .h(px(40.))
+                            .gap(px(10.))
                             .items_center()
-                            .rounded(px(8.))
+                            .rounded(px(9.))
                             .cursor_pointer()
                             .when(is_current, |s| s.bg(p.brand_soft))
                             .when(!is_current, |s| s.hover(|s| s.bg(p.canvas)))
@@ -1170,8 +1302,9 @@ impl App {
                                     .child(
                                         div()
                                             .truncate()
-                                            .text_size(px(12.))
+                                            .text_size(px(12.5))
                                             .font_family(palette::MONO)
+                                            .text_color(p.ink)
                                             .child(model.id.clone()),
                                     )
                                     .when_some(model.name.clone(), |s, name| {
@@ -1244,10 +1377,10 @@ impl App {
             .child(
                 v_flex()
                     .id("model-picker-card")
-                    .w(px(520.))
-                    .gap(px(10.))
-                    .p(px(14.))
-                    .rounded(px(14.))
+                    .w(px(560.))
+                    .gap(px(12.))
+                    .p(px(18.))
+                    .rounded(px(16.))
                     .bg(p.surface)
                     .border_1()
                     .border_color(p.line)
@@ -1337,15 +1470,21 @@ impl App {
                 rows = rows.child(
                     v_flex()
                         .id(ElementId::Name(format!("action-{code}-{id}").into()))
-                        .px(px(9.))
-                        .py(px(6.))
-                        .rounded(px(8.))
+                        .px(px(12.))
+                        .py(px(9.))
+                        .rounded(px(10.))
                         .cursor_pointer()
                         .hover(|s| s.bg(p.canvas))
-                        .child(div().text_size(px(12.5)).child(label))
                         .child(
                             div()
-                                .text_size(px(9.5))
+                                .text_size(px(palette::type_scale::BODY))
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(p.ink)
+                                .child(label),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(11.))
                                 .font_family(palette::MONO)
                                 .text_color(p.ink_muted)
                                 .child(hint),
@@ -1374,10 +1513,10 @@ impl App {
             .child(
                 v_flex()
                     .id("actions-card")
-                    .w(px(430.))
-                    .gap(px(6.))
-                    .p(px(14.))
-                    .rounded(px(14.))
+                    .w(px(460.))
+                    .gap(px(8.))
+                    .p(px(18.))
+                    .rounded(px(16.))
                     .bg(p.surface)
                     .border_1()
                     .border_color(p.line)
@@ -1466,10 +1605,10 @@ impl App {
             .child(
                 v_flex()
                     .id("confirm-card")
-                    .w(px(440.))
-                    .gap(px(10.))
-                    .p(px(14.))
-                    .rounded(px(14.))
+                    .w(px(460.))
+                    .gap(px(12.))
+                    .p(px(18.))
+                    .rounded(px(16.))
                     .bg(p.surface)
                     .border_1()
                     .border_color(p.line)
@@ -1477,13 +1616,15 @@ impl App {
                     .on_click(|_, _, cx| cx.stop_propagation())
                     .child(
                         div()
-                            .text_size(px(14.))
+                            .text_size(px(palette::type_scale::HEADING))
                             .font_weight(FontWeight::BOLD)
+                            .text_color(p.ink)
                             .child(title),
                     )
                     .child(
                         div()
-                            .text_size(px(11.5))
+                            .text_size(px(13.))
+                            .line_height(relative(1.5))
                             .text_color(p.ink_secondary)
                             .child(body),
                     )
