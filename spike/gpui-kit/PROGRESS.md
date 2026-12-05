@@ -251,6 +251,21 @@ xdotool search --name "spike gpui-kit" | tail -1 | xargs -I{} import -window {} 
   tema bawaan, bukan `ThemeColor` yang ditimpa — hasilnya hitam, bukan maroon.
   Solusi sementara: `palette::brand_button()`.
 
+### 2026-11-24 08:10 · repo · halaman depan repo disegarkan
+- Permintaan: cek halaman landing (README repo) dan perbarui dari perubahan ini,
+  termasuk screenshot.
+- Kerja: `docs/screenshots/` diganti total dengan UI native — `home` (onboarding),
+  `add`, `providers`, `history`, `settings`, `dark`. README: tabel langkah jadi
+  enam gambar, langkah "tambah provider" disamakan dengan UI nyata (kartu AKSI,
+  gear untuk Pengaturan), Stack menyebut dua front end (GPUI Kit + Tauri),
+  seksi baru "What 1.0.0 adds", pohon repo menyebut `spike/gpui-kit/`, dan
+  Development menjelaskan cara menjalankan UI native.
+- `shot.sh` sekarang ikut menyalin hasil ke `docs/screenshots/` dengan nama
+  stabil, jadi README bisa diperbarui tanpa langkah manual. Blok salin itu
+  ditempatkan sebagai fungsi `publish` karena dua jalur sebelumnya `exit 0`
+  lebih dulu (sempat tidak menyalin apa pun untuk mode gelap & fresh).
+- Verifikasi: `bash -n shot.sh`, enam berkas ada di `docs/screenshots/`.
+
 ### 2026-11-24 07:30 · repo · i18n penuh ID/EN + versi 1.0.0
 - Permintaan: lanjutkan terjemahan semua teks hardcoded, lalu buka PR ke master
   karena rilis ini naik dari 0.7.5 ke 1.0.0.

@@ -89,18 +89,34 @@ import -window "$WIN" /tmp/shot-cur.png
 read -r ADD_X ADD_Y <<<"$(find_actions /tmp/shot-cur.png | head -1)"
 read -r HIST_X HIST_Y <<<"$(find_actions /tmp/shot-cur.png | tail -1)"
 
+
+# Salin ke screenshot landing (README repo). Nama file di sana stabil:
+# home/add/providers/history/settings/dark.
+publish() {
+  case "$FRESH$DARK" in
+    00) cp docs/ui-light.png ../../docs/screenshots/providers.png
+        cp docs/ui-add-1.png ../../docs/screenshots/add.png
+        cp docs/ui-history.png ../../docs/screenshots/history.png
+        cp docs/ui-settings.png ../../docs/screenshots/settings.png ;;
+    10) cp docs/fresh-install/fresh-providers.png ../../docs/screenshots/home.png ;;
+    01) cp docs/ui-dark.png ../../docs/screenshots/dark.png ;;
+  esac
+}
+
 if [ "$FRESH" = 1 ]; then
   # HOME kosong: belum ada harness → kartu onboarding, picker, lalu Pengaturan.
   grab fresh-providers
   click 736 505; grab fresh-picker
   click 600 334; grab fresh-harness
   click 1160 28; grab fresh-settings
+  publish
   exit 0
 fi
 
 if [ "$DARK" = 1 ]; then
   grab ui-dark
   click 1160 28; grab ui-settings-dark
+  publish
   exit 0
 fi
 
@@ -113,3 +129,4 @@ click 390 100                              # ‹ Providers
 click "$HIST_X" "$HIST_Y"; grab ui-history
 click 390 100
 click 1160 28; grab ui-settings
+publish
