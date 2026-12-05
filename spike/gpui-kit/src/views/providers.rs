@@ -4,7 +4,6 @@
 
 use gpui_kit::component::{
     Sizable,
-    button::Button,
     h_flex,
     switch::Switch,
     v_flex,
@@ -560,10 +559,24 @@ fn harness_header(
                         }),
                 )
                 .child(div().flex_1())
+                // Tombol teks "Refresh" diganti ikon: aksi ini sering dipakai
+                // dan maknanya sudah jelas dari simbolnya.
                 .child(
-                    Button::new("refresh")
-                        .small()
-                        .label("Refresh")
+                    div()
+                        .id("refresh")
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .size(px(32.))
+                        .rounded(px(9.))
+                        .cursor_pointer()
+                        .text_size(px(16.))
+                        .text_color(p.ink_secondary)
+                        .bg(p.surface)
+                        .border_1()
+                        .border_color(p.line)
+                        .hover(|s| s.bg(p.surface_muted).text_color(p.ink))
+                        .child(IconName::RotateCw)
                         .on_click(cx.listener(|this, _, _, cx| this.refresh(cx))),
                 ),
         )

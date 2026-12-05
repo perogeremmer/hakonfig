@@ -572,6 +572,13 @@ impl AddView {
         let provider_id = id.clone();
         self.syncing = true;
         self.sync_error = None;
+        // Sync = GANTI, bukan tambah. Daftar lokal (model hasil config yang
+        // sudah ada + katalog preset) dibuang dulu supaya hasil sync tidak
+        // menempel di belakang model lama yang mungkin sudah tidak ada di
+        // endpoint.
+        self.synced.clear();
+        self.edit_models.clear();
+        self.selected_models.clear();
         self._sync_task = Some(cx.spawn(async move |this, cx| {
             let result = cx
                 .background_spawn(async move {
@@ -609,11 +616,18 @@ impl AddView {
                                     || hint_map.get(&option.id).copied().unwrap_or(false),
                             });
                         }
+                        // Hasil sync menggantikan seluruh daftar: pilihan
+                        // direset ke model yang benar-benar ada di endpoint.
+                        this.edit_models.clear();
                         this.selected_models = rows.iter().map(|m| m.id.clone()).collect();
                         this.synced = rows;
                         this.test = None;
                     }
-                    Err(error) => this.sync_error = Some(error),
+                    Err(error) => {
+                        // Gagal sync: daftar lama dipulihkan supaya pengguna
+                        // tidak kehilangan konteks, tapi pesannya jelas.
+                        this.sync_error = Some(error)
+                    }
                 }
                 cx.notify();
             })

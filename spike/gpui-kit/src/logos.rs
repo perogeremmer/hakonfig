@@ -129,3 +129,59 @@ pub fn logo<C: std::ops::Deref<Target = gpui_kit::App>>(
         None => div().size(px(size)).into_any_element(),
     }
 }
+
+/// Mark Hakonfig (identitas aplikasi), bukan monogram huruf.
+///
+/// Sumbernya `web/assets/brand/mark.svg`: H dari dua balok + palang, dengan
+/// kenop maroon di kanan-bawah. SVG aslinya memakai `currentColor` dan CSS
+/// var, yang tidak dikenal renderer GPUI — jadi di sini warna ditulis eksplisit
+/// untuk dua tema, lalu dirasterkan seperti logo provider (supaya kenop tetap
+/// maroon, bukan ikut jadi satu warna).
+pub fn mark<C: std::ops::Deref<Target = gpui_kit::App>>(
+    cx: &C,
+    dark: bool,
+    size: f32,
+) -> AnyElement {
+    static CACHE: LazyLock<Mutex<HashMap<(bool, u32), Arc<RenderImage>>>> =
+        LazyLock::new(|| Mutex::new(HashMap::new()));
+
+    // 2x untuk HiDPI.
+    let pixels = (size * 2.0).round().max(1.0) as u32;
+    let key = (dark, pixels);
+    if let Some(image) = CACHE.lock().ok().and_then(|c| c.get(&key).cloned()) {
+        return img(image).size(px(size)).into_any_element();
+    }
+
+    let (stroke, knob) = if dark {
+        ("#f6f1eb", "#dca3ac")
+    } else {
+        ("#26211b", "#9b3a4d")
+    };
+    let svg = format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="191 167 601 690">
+  <g stroke="{stroke}" stroke-width="96" stroke-linecap="round" fill="none">
+    <line x1="319.5" y1="295.5" x2="319.5" y2="751"/>
+    <line x1="703.5" y1="272" x2="703.5" y2="727.5"/>
+    <line x1="319.5" y1="511.5" x2="703.5" y2="511.5"/>
+  </g>
+  <circle cx="319.5" cy="295.5" r="88.5" fill="{stroke}"/>
+  <circle cx="703.5" cy="727.5" r="89" fill="{knob}"/>
+</svg>"##
+    );
+
+    let renderer = cx.svg_renderer();
+    let Ok(parsed) = renderer.parse_svg(svg.as_bytes()) else {
+        return div().size(px(size)).into_any_element();
+    };
+    let exact = gpui_kit::size(
+        DevicePixels(pixels as i32),
+        DevicePixels(pixels as i32),
+    );
+    let Ok(image) = renderer.render_parsed(&parsed, SvgSize::ExactSize(exact)) else {
+        return div().size(px(size)).into_any_element();
+    };
+    if let Ok(mut cache) = CACHE.lock() {
+        cache.insert(key, image.clone());
+    }
+    img(image).size(px(size)).into_any_element()
+}

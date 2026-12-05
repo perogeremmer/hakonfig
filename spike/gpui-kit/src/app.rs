@@ -730,18 +730,20 @@ impl App {
             .bg(p.surface)
             .border_b_1()
             .border_color(p.line)
+            // Tile netral + mark asli (bukan huruf H): aturan brand tidak
+            // membolehkan mark diwarnai ulang, jadi tile-nya yang jadi kanvas.
             .child(
                 div()
                     .flex()
                     .items_center()
                     .justify_center()
-                    .size(px(30.))
+                    .size(px(32.))
+                    .flex_shrink_0()
                     .rounded(px(9.))
-                    .bg(p.brand)
-                    .text_color(p.on_brand)
-                    .text_size(px(15.))
-                    .font_weight(FontWeight::BOLD)
-                    .child("H"),
+                    .bg(p.surface_muted)
+                    .border_1()
+                    .border_color(p.line)
+                    .child(logos::mark(cx, palette::dark(cx), 22.)),
             )
             .child(
                 h_flex()

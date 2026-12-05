@@ -181,14 +181,13 @@ impl Render for SettingsView {
                             .flex()
                             .items_center()
                             .justify_center()
-                            .size(px(38.))
+                            .size(px(40.))
                             .flex_shrink_0()
                             .rounded(px(11.))
-                            .bg(p.brand_soft)
-                            .text_color(p.brand_text)
-                            .text_size(px(18.))
-                            .font_weight(FontWeight::BOLD)
-                            .child("H"),
+                            .bg(p.surface_muted)
+                            .border_1()
+                            .border_color(p.line)
+                            .child(crate::logos::mark(cx, dark, 26.)),
                     )
                     .child(
                         v_flex()
@@ -322,6 +321,7 @@ fn row_label<'a>(label: &'a str, p: &Palette) -> Div {
 }
 
 /// Baris label kiri, nilai mono kanan.
+#[allow(dead_code)] // dipakai kalau kartu Tentang kembali menampilkan baris nilai
 fn row(label: &str, value: String, p: &Palette) -> Div {
     h_flex()
         .w_full()

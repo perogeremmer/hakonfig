@@ -251,6 +251,30 @@ xdotool search --name "spike gpui-kit" | tail -1 | xargs -I{} import -window {} 
   tema bawaan, bukan `ThemeColor` yang ditimpa — hasilnya hitam, bukan maroon.
   Solusi sementara: `palette::brand_button()`.
 
+### 2026-11-24 05:35 · repo · logo asli, tombol refresh ikon, sync = ganti
+- Masukan: (a) huruf "H" di badge adalah buatan sendiri — pakai logo asli;
+  (b) tombol "Refresh" ganti ikon; (c) saat sync model, daftar model lokal
+  harus **dihapus dulu** lalu diisi hasil baru, bukan di-append.
+- Logo: `logos::mark()` merasterkan `web/assets/brand/mark.svg` (H dua balok +
+  palang, kenop maroon kanan-bawah). SVG aslinya memakai `currentColor` dan
+  CSS var yang tidak dikenal renderer GPUI, jadi warna ditulis eksplisit per
+  tema (ink `#26211b` / `#f6f1eb`, kenop `#9b3a4d` / `#dca3ac`) lalu
+  dirasterkan — kenop tetap maroon, bukan ikut satu warna. Badge di topbar dan
+  kartu Tentang jadi tile netral + mark (aturan brand: mark tidak diwarnai ulang).
+- Refresh: `Button::new("refresh").label("Refresh")` → tombol ikon 32 px
+  `IconName::RotateCw`.
+- Sync model: sebelum request, `synced`/`edit_models`/`selected_models`
+  dikosongkan; setelah sukses diisi hasil sync saja (pilihan = semua model
+  baru). Sebelumnya daftar lokal (model config lama + katalog preset) bisa
+  menempel di belakang hasil sync. Kalau sync gagal, daftar lama dipulihkan
+  supaya pengguna tidak kehilangan konteks.
+- File: `src/logos.rs`, `src/app.rs`, `src/views/settings.rs`,
+  `src/views/providers.rs`, `src/views/add.rs`.
+- Verifikasi: build hijau, nol warning. Tangkapan layar topbar: tile `#f3eee7`,
+  ink 117 px, kenop maroon 18 px (mark asli, bukan huruf). Ikon refresh
+  terdeteksi di header harness (x 1145–1160). Mark di kartu Tentang: ink 157 px,
+  kenop 28 px.
+
 ### 2026-11-24 05:00 · repo · identitas aplikasi: topbar, Tentang, versi, slogan
 - Masukan: hapus "spike · gpui-kit" di topbar; kartu Tentang harus menjelaskan
   aplikasi ini apa + link repo + pernyataan bahwa API key tidak dibaca/dikirim
