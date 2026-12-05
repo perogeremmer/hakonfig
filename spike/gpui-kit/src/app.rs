@@ -989,6 +989,20 @@ impl App {
             .unwrap_or(entry.connected_count);
         let models = entry.model_count();
 
+        // Provider yang belum punya key = hal yang paling perlu dikerjakan
+        // pengguna, jadi bukan sekadar angka: ditofil daftar.
+        let without_key: Vec<String> = entry
+            .snapshot
+            .as_ref()
+            .map(|s| {
+                s.providers
+                    .iter()
+                    .filter(|pr| !pr.has_key)
+                    .map(|pr| pr.name.clone())
+                    .collect()
+            })
+            .unwrap_or_default();
+
         let mut stats = v_flex().gap(px(7.));
         for (label, value) in [
             ("Provider", entry.provider_count.to_string()),
@@ -1016,6 +1030,34 @@ impl App {
             );
         }
 
+        // Daftar provider yang belum punya key: isi ruang yang tadinya kosong
+        // dengan hal yang benar-benar harus dikerjakan.
+        let mut todo = v_flex().gap(px(5.));
+        for name in without_key.iter().take(4) {
+            todo = todo.child(
+                h_flex()
+                    .gap(px(7.))
+                    .items_center()
+                    .child(
+                        div()
+                            .w(px(5.))
+                            .h(px(5.))
+                            .flex_shrink_0()
+                            .rounded_full()
+                            .bg(p.warn_text),
+                    )
+                    .child(
+                        div()
+                            .truncate()
+                            .flex_1()
+                            .text_size(px(11.5))
+                            .text_color(p.ink_secondary)
+                            .child(name.clone()),
+                    ),
+            );
+        }
+        let todo_more = without_key.len().saturating_sub(4);
+
         v_flex()
             .mx(px(10.))
             .mb(px(10.))
@@ -1041,6 +1083,41 @@ impl App {
                     ),
             )
             .child(stats)
+            .when(!without_key.is_empty(), |s| {
+                s.child(
+                    v_flex()
+                        .gap(px(6.))
+                        .child(
+                            h_flex()
+                                .gap(px(7.))
+                                .items_center()
+                                .child(
+                                    div()
+                                        .text_size(px(11.5))
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .text_color(p.warn_text)
+                                        .child("Perlu key"),
+                                )
+                                .child(div().flex_1())
+                                .child(
+                                    div()
+                                        .text_size(px(11.))
+                                        .text_color(p.ink_muted)
+                                        .child(format!("{}", without_key.len())),
+                                ),
+                        )
+                        .child(todo)
+                        .when(todo_more > 0, |s| {
+                            s.child(
+                                div()
+                                    .pl(px(12.))
+                                    .text_size(px(10.5))
+                                    .text_color(p.ink_muted)
+                                    .child(format!("+{todo_more} lainnya")),
+                            )
+                        }),
+                )
+            })
             .child(
                 div()
                     .h(px(1.))
