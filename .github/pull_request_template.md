@@ -34,10 +34,10 @@ Apa yang membuat kita yakin ini bekerja. Pilih yang relevan:
 - diuji di platform apa saja
 -->
 
-- [ ] `bun run test` (198 Rust + 51 JS)
-- [ ] `cargo fmt --manifest-path src-tauri/Cargo.toml --all --check`
-- [ ] `cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets`
-- [ ] `bun run version:check`
+- [ ] `cargo test --workspace`
+- [ ] `cargo clippy --workspace --all-targets -- -D warnings`
+- [ ] `cargo fmt --all -- --check`
+- [ ] `node scripts/version.mjs check`
 
 Diuji di:
 

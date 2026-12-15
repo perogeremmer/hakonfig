@@ -40,7 +40,7 @@ jobs:
 
       - name: Versi crate harus sama dengan tag
         run: |
-          version=$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/crates/core/Cargo.toml | head -1)
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' crates/core/Cargo.toml | head -1)
           expected="${{ inputs.tag }}"
           expected="${expected#v}"
           if [ "$version" != "$expected" ]; then
@@ -51,8 +51,6 @@ jobs:
 
       - name: Publish core lalu cli
         run: |
-          cd src-tauri
-
           have() {
             curl -fsS -H "User-Agent: hakonfig-release" \
               "https://crates.io/api/v1/crates/$1/$VERSION" >/dev/null 2>&1

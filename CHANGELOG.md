@@ -6,11 +6,64 @@ file oleh `scripts/version.mjs`.
 
 ## [Unreleased]
 
+## [1.1.0]
+
+### Added
+
+- **Aplikasi desktop sekarang benar-benar native (GPUI Kit).** Semua layar
+  (Providers, Tambah/Edit provider, pratinjau diff, Riwayat, Pengaturan)
+  dirender Rust lewat `gpui-kit 0.10`, memakai `hakonfig_core` yang sama tanpa
+  IPC, tanpa serde DTO, dan tanpa perubahan satu baris pun di core.
+- **Restore backup** dari layar Riwayat: dialog konfirmasi →
+  `api::restore_backup` → config dimuat ulang; file saat ini di-backup dulu.
+- **Perbaikan temuan (notice) satu klik**: tombol `notice.fix` memanggil
+  `api::fix_notice`; tindakan destruktif (lupa kredensial) selalu lewat
+  konfirmasi eksplisit.
+- **Install/uninstall harness dari aplikasi** lewat package manager, dengan log
+  streaming di modal (perintah diambil dari `presets/harnesses.json`).
+- **Preferensi tersimpan** di `$XDG_CONFIG_HOME/hakonfig/prefs` (default
+  `~/.config/hakonfig/prefs`): tema, bahasa, skala tampilan, dan daftar harness
+  yang pernah dipilih.
+- Banner "HOME LAIN" untuk home pengguna lain yang punya harness terpasang.
+- `scripts/package-linux.sh` (.deb) dan `scripts/package-macos.sh` (.dmg).
+
+### Changed
+
+- Repo menjadi satu Cargo workspace di root: `app/` (desktop), `crates/core`,
+  `crates/cli`. Toolchain dipatok Rust 1.95 (`rust-toolchain.toml`).
+- Perintah dev: `cargo run -p hakonfig`, `cargo test --workspace`,
+  `cargo clippy --workspace --all-targets -- -D warnings`.
+- CI menjalankan test + clippy + fmt seluruh workspace dan memeriksa hasil
+  packaging `.deb`; workflow Release membangun `.deb` / `.dmg` / `.zip` sendiri.
+- Logo provider pindah ke `app/assets/providers/` (di-embed lewat rust-embed);
+  aset brand di `docs/brand/`.
+- `package.json` tinggal untuk skrip rilis (`version:check`); dependency
+  frontend lama dihapus.
+
+### Removed
+
+- **Kerangka desktop lama (webview)**: aplikasi pembungkus, lapisan IPC, ACL,
+  konfigurasi bundle, frontend `web/` (HTML, Tailwind, vanilla JS), dan seluruh
+  test JS. Tidak ada lagi dependency GTK3/WebKitGTK.
+- `scripts/sync-logos.mjs` (daftar logo kini dihitung oleh `app/src/logos.rs`).
+- Dokumen kerja spike (`FEATURES.md`, `PROGRESS.md`, `VERDICT.md`).
+
+### Fixed
+
+- Restore backup dan perbaikan notice tidak lagi hanya dialog penjelasan.
+- Lupa kredensial dari notice destruktif selalu meminta konfirmasi.
+
+### Note
+
+- Klaim di [1.0.0] bahwa UI native GPUI ikut terbit di 1.0.0 tidak benar untuk
+  artefak 1.0.0/1.0.1 yang masih memakai webview; UI native baru menjadi
+  aplikasi rilis di 1.1.0.
+
 ## [1.0.1]
 
 ### Fixed
 
-- Title window aplikasi native tidak lagi memuat kata "spike".
+- Title window tidak lagi memuat kata "spike".
 - Rilis 1.0.1 menyusul 1.0.0: dokumentasi dan screenshot halaman depan repo.
 
 
@@ -18,17 +71,12 @@ file oleh `scripts/version.mjs`.
 
 ### Added
 
-- **UI native berbasis GPUI Kit** (`spike/gpui-kit`): seluruh layar Hakonfig
-  (Providers, Tambah/Edit provider, Riwayat backup, Pengaturan) dirender native
-  Rust, memakai `hakonfig_core` yang sama tanpa IPC, tanpa serde DTO, dan tanpa
-  perubahan satu baris pun di core.
-- Skala tampilan 90–150% (bawaan 115%) yang mengalikan teks, jarak, ikon, dan
-  radius sekaligus.
-- Pilihan bahasa Indonesia/English untuk seluruh UI.
+- UI webview dirapikan dan dilengkapi skala tampilan 90–150% (bawaan 115%),
+  pilihan bahasa Indonesia/English, panel ringkasan harness, serta halaman
+  Tentang dengan pernyataan privasi.
+- (Rilis 1.0.0 masih memakai webview; UI native GPUI baru terbit di 1.1.0.)
 - Panel ringkasan harness (provider, key, model, berkas config) dan daftar
   provider yang belum punya key.
-- Halaman Tentang menjelaskan cakupan aplikasi, tautan repo, dan pernyataan
-  privasi: API key tidak dibaca isinya dan tidak dikirim ke mana pun.
 
 ### Changed
 
@@ -93,7 +141,7 @@ file oleh `scripts/version.mjs`.
 - GUI: status variabel environment di form provider — chip "found in your
   environment" / "not set in your environment" — supaya jelas apakah tombol sync
   memakai key dari shell atau memang perlu ditempel.
-- Command Tauri `env_presence` untuk pemeriksaan di atas.
+- Command backend `env_presence` untuk pemeriksaan di atas.
 
 ## [0.7.2]
 
@@ -138,7 +186,7 @@ file oleh `scripts/version.mjs`.
   Sumbernya ikut dilaporkan supaya "terdeteksi" bisa dibedakan dari "perkiraan".
 - Form model: tombol **Tandai terdeteksi** dan **Tandai semua** untuk menandai
   reasoning sekaligus, tanpa mencentang satu per satu.
-- Command Tauri `reasoning_hints` untuk deteksi di atas.
+- Command backend `reasoning_hints` untuk deteksi di atas.
 - pi: notice `pi.reasoning_missing` + perbaikan otomatis untuk config lama:
   model yang menurut katalog pi mendukung thinking tetapi tersimpan tanpa
   `reasoning`. Perbaikan sekaligus menulis `thinkingLevelMap` (map katalog kalau
@@ -178,7 +226,7 @@ file oleh `scripts/version.mjs`.
   hanya menampilkan notice yang punya tombol fix, sehingga penjelasan seperti
   "provider ini masih punya kredensial, jadi pi tetap memakainya" tidak pernah
   terlihat di aplikasi dan hanya muncul di `doctor`.
-- Command Tauri `list_notices` supaya GUI bisa membaca temuan tanpa menunggu
+- Command backend `list_notices` supaya GUI bisa membaca temuan tanpa menunggu
   ada perubahan config.
 
 ## [0.6.7]
@@ -370,7 +418,7 @@ file oleh `scripts/version.mjs`.
   (plus `user` bila dikenali dari `/etc/passwd`). Tanpa target, output tidak
   berubah.
 - Aplikasi desktop menampilkan banner home lain: `list_targets` tersedia
-  sebagai Tauri command, dan beranda menyebut user/home/harness beserta
+  sebagai command backend, dan beranda menyebut user/home/harness beserta
   perintah `hakonfig-cli --target <user> providers`.
 
 ## [0.5.0]

@@ -1,22 +1,14 @@
 # ---------------------------------------------------------------------------
-# Rust / Tauri
+# Rust
 # ---------------------------------------------------------------------------
 /target
-/src-tauri/target
-# Skema ACL yang di-generate saat build
-/src-tauri/gen
 
 # ---------------------------------------------------------------------------
 # JavaScript
 # ---------------------------------------------------------------------------
 /node_modules
 /dist
-# Lockfile (bun.lock) sengaja TIDAK diabaikan agar build reprodusibel.
-
-# ---------------------------------------------------------------------------
-# Hasil build Tailwind (dibuat oleh `bun run css`)
-# ---------------------------------------------------------------------------
-/web/styles.css
+# Tidak ada dependency JS lagi; package.json hanya untuk skrip rilis.
 
 # ---------------------------------------------------------------------------
 # OS & editor
