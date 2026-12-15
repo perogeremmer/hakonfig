@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  RUST_TOOLCHAIN: "1.95.0"
+  RUST_TOOLCHAIN: "1.100.1"
 
 jobs:
   guard:
@@ -127,6 +127,7 @@ jobs:
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           targets: ${{ matrix.rust-targets }}
+          components: rustfmt, clippy
 
       - uses: swatinem/rust-cache@v2
         with:
@@ -167,19 +168,20 @@ jobs:
 
       - name: Build & unggah desktop (Windows zip)
         if: matrix.os == 'windows-latest'
-        shell: bash
+        shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set -euo pipefail
-          VERSION="${{ needs.guard.outputs.version }}"
+          $ErrorActionPreference = "Stop"
+          $VERSION = "${{ needs.guard.outputs.version }}"
           cargo build --locked --release -p hakonfig
-          mkdir -p dist
-          cp target/release/hakonfig.exe dist/hakonfig.exe
-          cp LICENSE dist/LICENSE
-          7z a "dist/Hakonfig_${VERSION}_x64.zip" dist/hakonfig.exe dist/LICENSE
-          ls -la dist
-          gh release upload "v${VERSION}" "dist/Hakonfig_${VERSION}_x64.zip" --clobber --repo "$GITHUB_REPOSITORY"
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target/release/hakonfig.exe dist/hakonfig.exe
+          Copy-Item LICENSE dist/LICENSE
+          $ZIP = "dist/Hakonfig_${VERSION}_x64.zip"
+          Compress-Archive -Path dist/hakonfig.exe, dist/LICENSE -DestinationPath $ZIP -Force
+          Get-ChildItem dist
+          gh release upload "v$VERSION" $ZIP --clobber --repo "$env:GITHUB_REPOSITORY"
 
       # ---- CLI -------------------------------------------------------------
       # Binary CLI dirilis bersama aplikasi desktop: dibangun dari workspace

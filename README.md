@@ -298,7 +298,7 @@ Only needed when building from source or running in dev mode.
 
 | Need | Version | Check |
 |---|---|---|
-| Rust (rustup) | ≥ 1.95 (pinned by `rust-toolchain.toml`) | `cargo --version` |
+| Rust (rustup) | 1.100.1 (pinned by `rust-toolchain.toml`) | `cargo --version` |
 | Node | ≥ 20 (only for `scripts/version.mjs` and release scripts) | `node --version` |
 
 ### Linux
@@ -346,7 +346,7 @@ cd app && ./shot.sh          # regenerate docs/screenshots from the running app
 ```
 
 The desktop app lives in `app/` and reuses `crates/core` through
-`hakonfig_core::api`; it never reimplements config logic. It needs Rust 1.95+
+`hakonfig_core::api`; it never reimplements config logic. It uses Rust 1.100.1
 (see `rust-toolchain.toml`) and the Linux packages listed above. `app/build.rs`
 provides a local link for `libxkbcommon-x11` when the dev package is missing.
 
@@ -527,7 +527,7 @@ hakonfig/
 ├── npm/hakonfig/                 # npm package source: bin.js shim + README
 ├── .github/workflows/            # ci.yml, release.yml, homebrew-tap.yml, publish-crates.yml
 ├── Cargo.toml                    # workspace: app, crates/core, crates/cli
-├── rust-toolchain.toml           # Rust 1.95
+├── rust-toolchain.toml           # Rust 1.100.1
 ├── CHANGELOG.md
 ├── LICENSE
 └── README.md
@@ -609,7 +609,7 @@ backend data.
 | `libxkbcommon-x11.so not found` / xkbcommon link error (Linux) | Install dev packages, see [Requirements](#requirements). `app/build.rs` falls back to a local link when only the runtime library exists |
 | `error: linker cc not found` (Linux) | `sudo apt install build-essential` |
 | `link.exe not found` / MSVC errors (Windows) | Install Visual Studio Build Tools, run `rustup default stable-msvc`, open a new shell |
-| `std::hint::cold_path` or gpui compile error | Rust too old: GPUI Kit needs Rust 1.95+ (pinned in `rust-toolchain.toml`) |
+| `std::hint::cold_path` or `map_or_default` compile error | Rust too old: GPUI Kit needs 1.96+ (repo pins 1.100.1 in `rust-toolchain.toml`) |
 | `Gtk-Message: Failed to load module "xapp-gtk3-module"` | **Safe to ignore**; Hakonfig no longer uses GTK or WebKitGTK |
 | Missing provider logos | Rebuild the app: logos are embedded from `app/assets/providers/` at compile time |
 | Provider missing from a tool | Check the path shown in the UI; make sure the tool has been started at least once |

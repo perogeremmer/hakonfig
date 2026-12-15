@@ -30,7 +30,7 @@ file oleh `scripts/version.mjs`.
 ### Changed
 
 - Repo menjadi satu Cargo workspace di root: `app/` (desktop), `crates/core`,
-  `crates/cli`. Toolchain dipatok Rust 1.95 (`rust-toolchain.toml`).
+  `crates/cli`. Toolchain dipatok Rust 1.100.1 (`rust-toolchain.toml`).
 - Perintah dev: `cargo run -p hakonfig`, `cargo test --workspace`,
   `cargo clippy --workspace --all-targets -- -D warnings`.
 - CI menjalankan test + clippy + fmt seluruh workspace dan memeriksa hasil

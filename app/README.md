@@ -21,7 +21,7 @@ Tangkapan layar instalasi baru (`HOME` kosong) ada di `../docs/fresh-install/`:
 ## Jalankan
 
 ```sh
-cargo run -p hakonfig     # dari root repo; butuh Rust 1.95+ (rust-toolchain.toml)
+cargo run -p hakonfig     # dari root repo; butuh Rust 1.100.1 (rust-toolchain.toml)
 
 ./bench.sh                # ukuran binary, dependency sistem, startup, RSS
 ```
@@ -56,8 +56,9 @@ assets/providers logo provider (dibundel via rust-embed)
 
 ## Temuan GPUI Kit yang mahal kalau ditemukan ulang
 
-- Butuh **Rust ≥ 1.95** (`std::hint::cold_path` di `gpui-pre 0.3.12`); crate-nya
-  tidak mendeklarasikan `rust-version`, jadi di 1.93 gagal dengan pesan samar.
+- Butuh **Rust ≥ 1.96**: `gpui-pre 0.3.12` memakai `std::hint::cold_path` (1.95)
+  dan `Option::map_or_default` di crate macOS (stabil 1.96); crate-nya tidak
+  mendeklarasikan `rust-version`, jadi compiler lama gagal dengan pesan samar.
 - `h_flex()` = row **+ items_center**; butuh `items_stretch()` untuk layout penuh.
 - `Button::primary()` memakai token `button_primary` dari tema bawaan, bukan
   `ThemeColor` yang kita timpa → warnanya salah. Solusi: `palette::brand_button`.
