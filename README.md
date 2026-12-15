@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="web/assets/brand/lockup-dark.png">
-    <img src="web/assets/brand/lockup-light.png" alt="Hakonfig" width="420">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/lockup-dark.png">
+    <img src="docs/brand/lockup-light.png" alt="Hakonfig" width="420">
   </picture>
 </p>
 
@@ -28,7 +28,7 @@ Grab the latest build from the [releases page](https://github.com/perogeremmer/h
 
 | Platform | File | Install |
 |---|---|---|
-| **Windows 10/11** | `Hakonfig_<version>_x64-setup.exe` | Run the installer. SmartScreen may warn because the build is unsigned: choose **More info → Run anyway**. |
+| **Windows 10/11** | `Hakonfig_<version>_x64.zip` | Unzip and run `hakonfig.exe`. SmartScreen may warn because the build is unsigned: choose **More info → Run anyway**. |
 | **macOS** (Apple Silicon + Intel) | `Hakonfig_<version>_universal.dmg` | Open the DMG, drag Hakonfig to Applications. First launch: right click the app, then **Open**. |
 | **Linux** (Debian/Ubuntu) | `Hakonfig_<version>_amd64.deb` | `sudo apt install ./Hakonfig_<version>_amd64.deb` |
 
@@ -61,14 +61,18 @@ the top-right corner opens **Settings**: theme, display scale, language, and Abo
 | Theme, scale, language | ![Settings](docs/screenshots/settings.png) |
 | Dark theme | ![Dark theme](docs/screenshots/dark.png) |
 
-## What 1.0.0 adds
+## What 1.1.0 changes
 
-- **Native UI.** Every screen is rendered by Rust through GPUI Kit: providers, add/edit
-  provider, history, and settings. No webview, no IPC layer, no serde DTOs between the
-  engine and the UI; the core crate is used unchanged.
+- **Native UI.** Hakonfig is a single Rust binary rendered through GPUI Kit: providers,
+  add/edit provider, diff preview, history, and settings. There is no webview, no IPC
+  layer, no serde DTOs between the engine and the UI, and no GTK3 / WebKitGTK dependency.
+  The core crate is used unchanged.
+- **Restore backups and fix findings for real** from the UI: restore with confirmation,
+  one-click notice fixes, and install/uninstall harnesses with a streamed package log.
 - **Display scale built in.** 90/100/115/130/150%, applied to text, spacing and icons at
-  once. The scale control itself stays unscaled so it does not move under the pointer.
-- **English and Bahasa Indonesia everywhere**, not just the settings page.
+  once, and remembered between launches together with theme and language in
+  `~/.config/hakonfig/prefs`.
+- **Bahasa Indonesia and English everywhere**, switchable in Settings.
 - **Privacy stated in the app.** The About card explains that Hakonfig never reads the
   contents of your API key and never sends it anywhere: everything stays local.
 
@@ -82,13 +86,13 @@ the diff, write it.
 Hakonfig is **not** a proxy or a gateway, and it never stores your keys in its own place.
 It only writes to the files your tools already read.
 
-- **Stack:** Rust engine (`crates/core`) with two front ends: a **native UI** on
-  GPUI Kit (1.0.0) and the original Tauri v2 + HTML + Tailwind CSS v4 + vanilla JS UI.
-  Neither front end talks to a server, and the engine has no Tauri dependency.
+- **Stack:** Rust engine (`crates/core`) with a **native desktop UI** on GPUI Kit
+  (`app/`) and a CLI (`crates/cli`). Nothing talks to a server, and the engine has no
+  UI dependency.
 - **UI:** Plus Jakarta Sans bundled locally, light and dark themes, English + Bahasa Indonesia
   across every screen, display scale 90-150% (115% default) that also survives HiDPI
 - **CLI:** `hakonfig-cli`, the same engine without a GUI, for servers and scripts
-- **Tests:** 249 offline tests (198 Rust + 51 JS), no network required
+- **Tests:** 241 offline Rust tests (core 137, CLI 96, desktop 8), no network required
 - **License:** [MIT](LICENSE), free to use, modify, and redistribute
 
 ### Open source
@@ -137,7 +141,7 @@ Issues and pull requests are welcome. See [Contributing](#contributing).
   variable" shows exactly the name that gets written and read, e.g. `COMMANDCODE_API_KEY`
   for `commandcode`. The UI and the backend share one rule (`<PROVIDER_ID>_API_KEY`).
 - **Light and dark theme**, with locally bundled fonts so it looks identical offline.
-- **Bilingual UI:** English by default, Bahasa Indonesia in Settings, switching instantly.
+- **Bilingual UI:** Bahasa Indonesia by default, English in Settings, switching instantly (saved across launches).
 - **Tool versions on the tile** (e.g. `v1.5.0`), detected from `<bin> --version`.
 - **Install/uninstall tools** with a progress bar and streamed log, after confirming the
   exact command.
@@ -268,7 +272,7 @@ See [Adding a new tool](#adding-a-new-tool).
 
 ## Providers and logos
 
-`src-tauri/crates/core/presets/providers.json` holds the catalog. Each entry needs an `id`, `name`,
+`crates/core/presets/providers.json` holds the catalog. Each entry needs an `id`, `name`,
 `baseUrl`, `api` type, `envVar` and a `models` list; `models` may be empty, in which case
 the user fills it with **Sync models** once a key is set.
 
@@ -278,19 +282,13 @@ the user fills it with **Sync models** once a key is set.
   this app cannot manage their credentials.
 - Model ids in a preset are a snapshot taken from the provider's own `/models` endpoint;
   providers that need a key to list models start empty.
-- Logos live in `web/assets/providers/<id>.<svg|png>`. The UI reads the id list from
-  `web/assets/providers/logo-index.js`, which is generated:
+- Logos live in `app/assets/providers/<id>.<svg|png>` and are embedded into the binary by
+  `app/src/logos.rs` (rust-embed); the file list is derived from that folder at compile
+  time, so adding a logo only needs a rebuild. Providers without a logo file fall back to
+  `custom.svg` (the OpenAI-compatible mark), never to a two-letter monogram.
 
-```bash
-bun run logos   # node scripts/sync-logos.mjs
-```
-
-`bun run logos` also runs as part of the Tauri `beforeBuildCommand`, and a test fails if the
-generated file is stale. Providers without a logo file fall back to `custom.svg` (the
-OpenAI-compatible mark), never to a two-letter monogram.
-
-Every asset (fonts, logos, icons, CSS) is bundled locally. Tests fail if an external asset
-URL reappears in the HTML, CSS, or JS.
+Every asset (fonts, logos, icons) is bundled locally; nothing is fetched from the network
+at runtime.
 
 ---
 
@@ -300,29 +298,29 @@ Only needed when building from source or running in dev mode.
 
 | Need | Version | Check |
 |---|---|---|
-| Rust (rustup) | ≥ 1.82 | `cargo --version` |
-| Bun | ≥ 1.1 (Node ≥ 20 also works) | `bun --version` |
-
-You do **not** need a global Tauri CLI: it is already a devDependency
-(`@tauri-apps/cli`).
+| Rust (rustup) | ≥ 1.95 (pinned by `rust-toolchain.toml`) | `cargo --version` |
+| Node | ≥ 20 (only for `scripts/version.mjs` and release scripts) | `node --version` |
 
 ### Linux
 
 ```bash
 # Debian / Ubuntu
 sudo apt update
-sudo apt install -y build-essential curl wget file libssl-dev \
-  libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev
+sudo apt install -y build-essential pkg-config \
+  libxkbcommon-dev libxkbcommon-x11-dev libxcb1-dev libxcb-xkb-dev \
+  libx11-dev libwayland-dev
 
 # Fedora
-sudo dnf install -y webkit2gtk4.1-devel openssl-devel curl wget file \
-  librsvg2-devel libxdo-devel
+sudo dnf install -y gcc pkg-config libxkbcommon-devel libxkbcommon-x11-devel \
+  libxcb-devel libX11-devel wayland-devel
 
 # Arch
-sudo pacman -S --needed base-devel curl wget file openssl webkit2gtk-4.1 librsvg libxdo
+sudo pacman -S --needed base-devel pkg-config libxkbcommon libxkbcommon-x11 \
+  libxcb libx11 wayland
 ```
 
-Verify with `pkg-config --modversion webkit2gtk-4.1`.
+Runtime libraries on the user's machine: `libxcb1`, `libxkbcommon0`, `libxkbcommon-x11-0`.
+The `.deb` declares them as dependencies; there is no GTK3 or WebKitGTK requirement.
 
 ### macOS
 
@@ -334,81 +332,46 @@ xcode-select --install
 
 1. **Visual Studio Build Tools** with the *Desktop development with C++* workload
    (MSVC + Windows SDK).
-2. **WebView2 Runtime** (preinstalled on Windows 11, downloadable for Windows 10).
-3. MSVC Rust toolchain: `rustup default stable-msvc`.
+2. MSVC Rust toolchain: `rustup default stable-msvc`.
+3. No WebView2 runtime is needed: the UI is native.
 
 ---
 
 ## Development
 
 ```bash
-bun install     # once
-bun run dev     # build CSS, then start the app in dev mode
+cargo run -p hakonfig        # start the native desktop app
+cargo test --workspace       # 241 offline tests
+cd app && ./shot.sh          # regenerate docs/screenshots from the running app
 ```
 
-`bun run dev` runs `bun run css` first (Tailwind to `web/styles.css`), then `tauri dev`.
+The desktop app lives in `app/` and reuses `crates/core` through
+`hakonfig_core::api`; it never reimplements config logic. It needs Rust 1.95+
+(see `rust-toolchain.toml`) and the Linux packages listed above. `app/build.rs`
+provides a local link for `libxkbcommon-x11` when the dev package is missing.
 
-Native UI (GPUI Kit) has its own crate and toolchain:
-
-```bash
-cd spike/gpui-kit
-cargo run --release      # needs Rust 1.95+ (see rust-toolchain.toml)
-./shot.sh                # regenerate docs/screenshots from the running app
-```
-
-It reuses `crates/core` through `hakonfig_core::api` and never reimplements config logic.
-Linux needs `libxcb` and `libxkbcommon-x11`; `build.rs` in that crate provides a local link
-when the dev package is missing.
-
-### Edit loop you should know about
-
-Tauri **embeds the `web/` assets at compile time**, so there is no hot reload:
-
-| What you changed | What to do |
-|---|---|
-| Rust files (`src-tauri/src/**`) | `tauri dev` rebuilds and restarts automatically |
-| `web/*.html`, `web/*.js` | stop dev and run `bun run dev` again (about 3 s rebuild) |
-| `web/styles.src.css` | run `bun run css` (or `bun run css:watch` in another terminal), then restart dev |
-
-The watcher only watches `src-tauri`, so changes under `web/` do not trigger a restart. That
-is the trade-off of shipping without a bundler or dev-server.
-
-To try things without touching your real configs, see
-[Sandboxing with `HAKONFIG_ROOT`](#sandboxing-with-hakonfig_root).
+There is no hot reload: Rust changes recompile, and the bundled logos/fonts are
+embedded at compile time (`rust-embed`). To try things without touching your real
+configs, see [Sandboxing with `HAKONFIG_ROOT`](#sandboxing-with-hakonfig_root).
 
 ### Building for distribution
 
 ```bash
-bun run build          # = bun run css && bun run logos && tauri build
+cargo build --release -p hakonfig                 # binary: target/release/hakonfig
+bash scripts/package-linux.sh "$(node scripts/version.mjs show)" \
+  target/release/hakonfig dist                    # .deb (Debian/Ubuntu, needs dpkg-deb)
+bash scripts/package-macos.sh "$(node scripts/version.mjs show)" \
+  target/release/hakonfig dist                    # .dmg (macOS, needs lipo'd universal binary)
 ```
 
-Output:
-
-```
-src-tauri/target/release/hakonfig                      # binary
-src-tauri/target/release/bundle/                       # installers
-```
-
-| Build OS | Artifacts |
+| Build OS | Artifact |
 |---|---|
-| Linux | `.deb`, `.rpm`, `.AppImage` |
-| macOS | `.app`, `.dmg` |
-| Windows | `.msi`, `.exe` (NSIS) |
+| Linux | `Hakonfig_<version>_amd64.deb` (also plain `target/release/hakonfig`) |
+| macOS | `Hakonfig_<version>_universal.dmg` (universal: Apple Silicon + Intel) |
+| Windows | `Hakonfig_<version>_x64.zip` containing `hakonfig.exe` |
 
-Build a single bundle type (faster):
-
-```bash
-bunx tauri build --bundles deb     # Linux
-bunx tauri build --bundles dmg     # macOS
-bunx tauri build --bundles nsis    # Windows
-```
-
-> **AppImage note:** creating an AppImage downloads `linuxdeploy` and `appimagetool` on
-> first use, and the result is much larger (**~84 MB**) because it bundles GTK/WebKit.
-> `.deb`/`.rpm` are only **~3 MB** since they use system libraries.
-
-> **Cross-compilation note:** Tauri **cannot** cross-compile. The three-OS release comes
-> from a GitHub Actions matrix: `macos-latest`, `ubuntu-22.04`, and `windows-latest`.
+> **Cross-compilation note:** the three-OS release comes from a GitHub Actions
+> matrix: `macos-latest`, `ubuntu-22.04`, and `windows-latest`.
 
 ### Automated releases
 
@@ -416,8 +379,8 @@ Four workflows live in `.github/workflows/`:
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `ci.yml` | push to `master`, every PR, manual | version check, JS tests, Tailwind build, `cargo test --locked`, `cargo check`, and a `.deb` dry-run build |
-| `release.yml` | tag `v*.*.*`, or manual | builds macOS (universal `.dmg`), Windows (NSIS `.exe`), Ubuntu (`.deb`) plus the `hakonfig-cli` binary for each platform, uploads everything to a draft release with `SHA256SUMS`, publishes npm, publishes crates.io, then publishes the release itself |
+| `ci.yml` | push to `master`, every PR, manual | version check, `cargo fmt --check`, `cargo test --workspace`, `cargo clippy -D warnings`, and a `.deb` packaging dry-run |
+| `release.yml` | tag `v*.*.*`, or manual | builds macOS (universal `.dmg`), Windows (`.zip`), Ubuntu (`.deb`) plus the `hakonfig-cli` binary for each platform, uploads everything to a draft release with `SHA256SUMS`, publishes npm, publishes crates.io, then publishes the release itself |
 | `homebrew-tap.yml` | manual, per tag | regenerates `Formula/hakonfig-cli.rb` in `perogeremmer/homebrew-tap` from the release's binaries and their sha256 |
 | `publish-crates.yml` | manual, per tag | pushes `hakonfig-core` + `hakonfig-cli` to crates.io without rebuilding the desktop app (idempotent; used when the crates step of `release.yml` was skipped) |
 
@@ -464,23 +427,21 @@ reachable, so a silently private publish cannot ship again.
 
 What CI guards against:
 
-- `node scripts/version.mjs check` fails if `package.json`, `src-tauri/Cargo.toml`,
-  `src-tauri/Cargo.lock`, `src-tauri/tauri.conf.json`, and `web/version.js` drift apart.
-- The tag must match the app version (`v0.3.0` vs `0.3.0`); otherwise the job stops before
+- `node scripts/version.mjs check` fails if `package.json`, `app/Cargo.toml`,
+  `crates/*/Cargo.toml`, `Cargo.lock`, and `app/src/main.rs` (`VERSION`) drift apart.
+- The tag must match the app version (`v1.1.0` vs `1.1.0`); otherwise the job stops before
   building anything.
-- `build.beforeBuildCommand` runs `bun run css && bun run logos`, so styles and the logo
-  index are always regenerated on the runner.
+- `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` must be clean.
 
-CI builds are **unsigned**. If you ever need signing, add `APPLE_CERTIFICATE`, `APPLE_ID`,
-`APPLE_TEAM_ID` (macOS) and `TAURI_SIGNING_PRIVATE_KEY` / `WINDOWS_CERTIFICATE` (Windows)
-as repository secrets and pass them to `tauri-action`.
+CI builds are **unsigned**. macOS first launch needs right click → **Open**; Windows
+SmartScreen may warn. Code signing is not wired into the workflows yet.
 
 ### Tests
 
 ```bash
-bun run test        # 198 Rust tests + 51 JS tests
-bun run test:rust   # cargo test --workspace
-bun run test:js     # node --test web/*.test.js
+cargo test --workspace          # 241 Rust tests (core 137, CLI 96, desktop 8)
+cargo test -p hakonfig-core     # engine only
+cargo test -p hakonfig          # desktop helpers (package runner, prefs)
 ```
 
 All tests run **offline** and never touch your real configs (Rust uses a `HAKONFIG_ROOT`
@@ -498,82 +459,83 @@ sandbox).
 | Unit (`engine/adapters/shared.rs`) | 4 | base-URL host parsing, built-in id collision vs. the genuine provider |
 | Unit (`cli/src/output.rs`) | 8 | line diff trimming, removed/added budget split, preview rendering |
 | Unit (`cli/src/i18n.rs`) | 5 | language parsing, EN/ID message parity |
-| Unit (`src/commands.rs`) | 4 | streamed install command execution, failure detection |
+| Unit (`app/src/package.rs`) | 4 | streamed install command execution, failure detection |
+| Unit (`app/src/picker.rs`) | 2 | disabled providers hidden, query matching for default model picker |
+| Unit (`app/src/views/add.rs`) | 2 | auto-sync credential rule, key placeholder shape |
 | Integration (`engine/tests.rs`) | 33 | merge of unknown fields, key written to the right file, `$ENV` mode, disable/comment behaviour, remove, backup/restore, preview redaction, validation, per-adapter `stored_key`, notice detection + auto-reconcile (`enabledModels`, disable lists, built-in id) |
-| Integration (`cli/tests/cli.rs`) | 57 | the real binary end-to-end: write, env mode, backup, dry-run, `--test` gate, `--sync` against a loopback stub, `doctor` report/fix, language switch, JSON output |
-| Unit (`web/diff.js`) | 20 | `lcsDiff`, context trimming, empty files, huge blocks, XSS escaping, output trimming |
-| Unit (`web/i18n.test.js`) | 6 | key parity EN/ID, empty values, placeholders, untranslated strings, no em dash |
-| Unit (`web/provider-form.test.js`) | 12 | registered-provider detection, env variable naming |
-| Unit (`web/form.test.js`) | 4 | no DOM reads after the form closes, payload built from copies |
-| Unit (`web/logo-index.test.js`) | 2 | generated logo index matches the assets folder |
-| Unit (`web/offline.test.js`) | 4 | no external asset URLs, fonts present on disk |
+| Integration (`cli/tests/cli.rs`) | 64 | the real binary end-to-end: write, env mode, backup, dry-run, `--test` gate, `--sync` against a loopback stub, `doctor` report/fix, language switch, JSON output |
 
 ### Repository layout
 
 ```
 hakonfig/
-├── web/                          # frontend: HTML + Tailwind + vanilla JS (no framework)
-│   ├── index.html
-│   ├── main.js                   # UI and flows
-│   ├── version.js                # APP_VERSION, generated
-│   ├── provider-form.js          # registered-provider + env-var logic (pure, tested)
-│   ├── diff.js                   # diff logic (separated so it can be tested)
-│   ├── i18n/                     # en.js, id.js, index.js
-│   ├── icons.js                  # inline SVG icon set
-│   ├── assets/brand/             # mark, lockups, app icon sources
-│   ├── assets/providers/         # provider logos + generated logo-index.js
-│   ├── fonts/                    # bundled webfonts + licenses
-│   ├── styles.src.css            # Tailwind source
-│   └── styles.css                # build output (gitignored)
-├── src-tauri/
+├── app/                          # native desktop UI (GPUI Kit)
 │   ├── src/
-│   │   ├── main.rs
-│   │   └── commands.rs           # UI <-> engine bridge (Tauri commands)
-│   ├── crates/
-│   │   ├── core/                 # hakonfig-core: the engine as a plain library
-│   │   │   ├── presets/
-│   │   │   │   ├── providers.json    # provider presets
-│   │   │   │   └── harnesses.json    # tool catalog + install commands
-│   │   │   └── src/
-│   │   │       ├── api.rs        # single entry point shared by UI and CLI
-│   │   │       └── engine/
-│   │   │           ├── model.rs          # shared types, including Notice
-│   │   │           ├── glob.rs           # enabledModels matching (* vs **)
-│   │   │           ├── paths.rs          # per-OS path resolution
-│   │   │           ├── doc.rs            # documents: parse / mutate / render / redact
-│   │   │           ├── backup.rs         # snapshot + restore + manifest + retention
-│   │   │           ├── write.rs          # atomic writes + permissions
-│   │   │           ├── preset.rs         # provider preset loader
-│   │   │           ├── catalog.rs        # tool catalog for the "not installed" section
-│   │   │           ├── version.rs        # `<bin> --version` detection
-│   │   │           ├── tests.rs          # integration tests
-│   │   │           ├── testutil.rs       # sandbox + mutex for tests
-│   │   │           └── adapters/         # one file per tool
-│   │   └── cli/                  # hakonfig-cli: the same engine without a GUI
-│   │       ├── src/              # main.rs, add.rs, draft.rs, output.rs, i18n.rs
-│   │       └── tests/cli.rs      # end-to-end tests of the real binary
-│   ├── icons/
-│   └── tauri.conf.json
-├── docs/UI-CONTRACT.md           # command and type contract between UI and Rust
-├── docs/CLI.md                   # CLI command reference, JSON schemas, doctor
-├── spike/gpui-kit/               # native UI on GPUI Kit (1.0.0), reads the same core
-├── docs/screenshots/             # README images
-├── scripts/sync-logos.mjs        # regenerates logo-index.js
-├── scripts/version.mjs           # single source of truth for the version number
-├── scripts/install.sh            # CLI installer for macOS/Linux (checksum-verified)
-├── scripts/install.ps1           # CLI installer for Windows
-├── scripts/publish-npm.mjs       # packs + publishes the npm package
-├── scripts/gen-homebrew-formula.mjs # writes the Homebrew formula into the tap
+│   │   ├── main.rs               # bootstrap: fonts, theme, prefs, window
+│   │   ├── app.rs                # state + shell (top bar, sidebar, overlays, toasts)
+│   │   ├── data.rs               # harness reading via hakonfig_core::api
+│   │   ├── package.rs            # install/uninstall harness (streamed log)
+│   │   ├── prefs.rs              # saved theme, language, scale, chosen harnesses
+│   │   ├── palette.rs            # colours, theme tokens, display scale
+│   │   ├── i18n.rs               # ID/EN strings
+│   │   ├── logos.rs              # provider logos + brand mark (rust-embed)
+│   │   └── views/                # one file per screen
+│   ├── assets/fonts/             # Plus Jakarta Sans + JetBrains Mono (OFL)
+│   ├── assets/providers/         # provider logos
+│   ├── icons/                    # app icons (.png, .icns, .ico)
+│   ├── build.rs                  # local libxkbcommon-x11 link fallback
+│   ├── shot.sh                   # regenerate docs screenshots
+│   └── bench.sh                  # startup, RSS, binary size
+├── crates/
+│   ├── core/                     # hakonfig-core: the engine as a plain library
+│   │   ├── presets/
+│   │   │   ├── providers.json    # provider presets
+│   │   │   └── harnesses.json    # tool catalog + install commands
+│   │   └── src/
+│   │       ├── api.rs            # single entry point shared by UI and CLI
+│   │       └── engine/
+│   │           ├── model.rs      # shared types, including Notice
+│   │           ├── glob.rs       # enabledModels matching (* vs **)
+│   │           ├── paths.rs      # per-OS path resolution
+│   │           ├── doc.rs        # documents: parse / mutate / render / redact
+│   │           ├── backup.rs     # snapshot + restore + manifest + retention
+│   │           ├── write.rs      # atomic writes + permissions
+│   │           ├── preset.rs     # provider preset loader
+│   │           ├── catalog.rs    # tool catalog for install/uninstall
+│   │           ├── version.rs    # `<bin> --version` detection
+│   │           ├── tests.rs      # integration tests
+│   │           ├── testutil.rs   # sandbox + mutex for tests
+│   │           └── adapters/     # one file per tool
+│   └── cli/                      # hakonfig-cli: the same engine without a GUI
+│       ├── src/                  # main.rs, add.rs, draft.rs, output.rs, i18n.rs
+│       └── tests/cli.rs          # end-to-end tests of the real binary
+├── docs/
+│   ├── UI-CONTRACT.md            # API contract between UI and core
+│   ├── CLI.md                    # CLI command reference, JSON schemas, doctor
+│   ├── brand/                    # mark, lockups, app icon sources
+│   ├── screenshots/              # README images
+│   └── fresh-install/            # first-run screenshots
+├── scripts/
+│   ├── package-linux.sh          # .deb packaging
+│   ├── package-macos.sh          # .app + .dmg packaging
+│   ├── version.mjs               # single source of truth for the version number
+│   ├── install.sh                # CLI installer for macOS/Linux (checksum-verified)
+│   ├── install.ps1               # CLI installer for Windows
+│   ├── publish-npm.mjs           # packs + publishes the npm package
+│   ├── gen-homebrew-formula.mjs  # writes the Homebrew formula into the tap
+│   └── make-demo-sandbox.sh
 ├── npm/hakonfig/                 # npm package source: bin.js shim + README
 ├── .github/workflows/            # ci.yml, release.yml, homebrew-tap.yml, publish-crates.yml
+├── Cargo.toml                    # workspace: app, crates/core, crates/cli
+├── rust-toolchain.toml           # Rust 1.95
 ├── CHANGELOG.md
 ├── LICENSE
 └── README.md
 ```
 
-The engine (`crates/core`) **does not import Tauri at all**: it is a plain
-library. The UI has no framework either, and the CLI has no GUI. All three
-shells sit on the same `api.rs`, so behaviour cannot drift between them.
+The engine (`crates/core`) **has no UI dependency at all**: it is a plain
+library. The desktop app and the CLI sit on the same `api.rs`, so behaviour
+cannot drift between them.
 
 ### Sandboxing with `HAKONFIG_ROOT`
 
@@ -581,7 +543,7 @@ For development and testing, every tool directory can be redirected to one root:
 
 ```bash
 ./scripts/make-demo-sandbox.sh /tmp/hk-demo
-HAKONFIG_ROOT=/tmp/hk-demo bun run dev
+HAKONFIG_ROOT=/tmp/hk-demo cargo run -p hakonfig
 ```
 
 Mapping: `$HAKONFIG_ROOT/pi`, `/omp`, `/hermes`, `/opencode/config`, `/opencode/data`.
@@ -633,7 +595,8 @@ backend data.
    `engine/paths.rs`.
 5. **Preset model lists are static snapshots.** Providers add and retire models constantly.
    The **Sync models** button pulls the live list from the endpoint.
-6. **No hot reload** for `web/`.
+6. **No hot reload**: Rust changes need a rebuild, and bundled logos/fonts are
+   embedded at compile time.
 7. Tool config schemas can change between versions. Always review the diff and use the backup
    panel if the result looks off.
 
@@ -643,14 +606,12 @@ backend data.
 
 | Symptom | Cause and fix |
 |---|---|
-| `The system library webkit2gtk-4.1 was not found` | Linux dependencies missing, see [Requirements](#requirements). Check `pkg-config --modversion webkit2gtk-4.1` |
+| `libxkbcommon-x11.so not found` / xkbcommon link error (Linux) | Install dev packages, see [Requirements](#requirements). `app/build.rs` falls back to a local link when only the runtime library exists |
 | `error: linker cc not found` (Linux) | `sudo apt install build-essential` |
 | `link.exe not found` / MSVC errors (Windows) | Install Visual Studio Build Tools, run `rustup default stable-msvc`, open a new shell |
-| `Gtk-Message: Failed to load module "xapp-gtk3-module"` | **Safe to ignore**: a Linux Mint/Cinnamon theme module that is simply absent |
-| White window / empty UI | `web/` assets not rebuilt, run `bun run css && bun run dev` |
-| Unstyled UI / `styles.css` 404 | `bun run css` was not run |
-| Missing provider logos | `bun run logos` was not run after adding icons |
-| AppImage build fails | It downloads tools from the internet, use `--bundles deb` |
+| `std::hint::cold_path` or gpui compile error | Rust too old: GPUI Kit needs Rust 1.95+ (pinned in `rust-toolchain.toml`) |
+| `Gtk-Message: Failed to load module "xapp-gtk3-module"` | **Safe to ignore**; Hakonfig no longer uses GTK or WebKitGTK |
+| Missing provider logos | Rebuild the app: logos are embedded from `app/assets/providers/` at compile time |
 | Provider missing from a tool | Check the path shown in the UI; make sure the tool has been started at least once |
 | `config file could not be parsed` | Hakonfig fails loudly rather than overwriting a broken file. Fix the JSON/YAML first (a backup is available) |
 | Want to experiment safely | Use `HAKONFIG_ROOT=/tmp/hk-demo` |
@@ -666,13 +627,15 @@ Pull requests, issues, and new tool adapters are very welcome. To add a tool, se
 Before sending a PR:
 
 ```bash
-bun run test            # 198 Rust + 51 JS tests must pass
-bun run version:check   # version consistent across files
-bun run css && bun run logos
+cargo test --workspace         # 241 Rust tests must pass
+cargo clippy --workspace --all-targets -- -D warnings
+cargo fmt --all -- --check
+node scripts/version.mjs check # version consistent across files
 ```
 
-Keep UI copy in both `web/i18n/en.js` and `web/i18n/id.js` (a test enforces key parity), keep
-new logos as local files in `web/assets/providers/`, and avoid em dashes in user-facing copy.
+Keep new UI copy in `app/src/i18n.rs` (Indonesian string as the key, English in the `en`
+table), keep new logos as local files in `app/assets/providers/`, and avoid em dashes in
+user-facing copy.
 
 ---
 

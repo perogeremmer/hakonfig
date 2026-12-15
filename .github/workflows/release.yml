@@ -1,6 +1,6 @@
 name: Release
 
-# Rilis dibuat dari tag, mis. `v0.2.0`. Versi di dalam aplikasi harus sama
+# Rilis dibuat dari tag, mis. `v1.1.0`. Versi di dalam aplikasi harus sama
 # dengan nama tag, kalau tidak job guard berhenti sebelum build.
 on:
   push:
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag yang mau dibangun (mis. v0.2.0)"
+        description: "Tag yang mau dibangun (mis. v1.1.0)"
         required: true
 
 permissions:
@@ -17,6 +17,9 @@ permissions:
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
+
+env:
+  RUST_TOOLCHAIN: "1.95.0"
 
 jobs:
   guard:
@@ -29,12 +32,8 @@ jobs:
         with:
           ref: ${{ inputs.tag || github.ref }}
 
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
       - name: Versi harus konsisten di semua file
-        run: bun run version:check
+        run: node scripts/version.mjs check
 
       - name: Tag harus sama dengan versi aplikasi
         id: version
@@ -50,9 +49,46 @@ jobs:
           fi
           echo "merilis v${VERSION}"
 
+  draft:
+    name: Draft release
+    needs: guard
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Buat draft release (kalau belum ada)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.guard.outputs.version }}
+        run: |
+          set -euo pipefail
+          TAG="v${VERSION}"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "release $TAG sudah ada"
+            exit 0
+          fi
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft \
+            --title "Hakonfig ${TAG}" \
+            --notes "$(cat <<NOTES
+          Hakonfig ${TAG}
+
+          UI native (GPUI Kit), tanpa webview.
+
+          | Platform | File |
+          |---|---|
+          | macOS (universal: Apple Silicon + Intel) | \`.dmg\` |
+          | Windows 10/11 | \`.zip\` (binary \`hakonfig.exe\`) |
+          | Linux (Debian/Ubuntu) | \`.deb\` |
+          | CLI, semua platform | \`hakonfig-cli-<target>\` |
+
+          These builds are **unsigned**. On macOS, right click the app and choose
+          **Open** the first time. On Windows, SmartScreen may warn you.
+
+          MIT licensed. Setup and usage are documented in the README.
+          NOTES
+          )"
+
   build:
     name: ${{ matrix.name }}
-    needs: guard
+    needs: [guard, draft]
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -60,111 +96,94 @@ jobs:
         include:
           - name: macOS (universal)
             os: macos-latest
-            args: --target universal-apple-darwin --bundles app,dmg
             rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
           - name: Ubuntu (.deb)
             os: ubuntu-22.04
-            args: --bundles deb
             rust-targets: ""
-          - name: Windows (NSIS)
+          - name: Windows (zip)
             os: windows-latest
-            args: --bundles nsis
             rust-targets: ""
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag || github.ref }}
 
-      - name: Install Tauri system dependencies (Linux)
+      - name: Install GPUI system dependencies (Linux)
         if: matrix.os == 'ubuntu-22.04'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            libwebkit2gtk-4.1-dev \
-            libgtk-3-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            patchelf
+            build-essential \
+            pkg-config \
+            libxkbcommon-dev \
+            libxkbcommon-x11-dev \
+            libxcb1-dev \
+            libxcb-xkb-dev \
+            libx11-dev \
+            libwayland-dev \
+            dpkg-dev
 
-      # `dtolnay/rust-toolchain` mengunduh rustup-init sekali dan langsung gagal
-      # kalau unduhan itu kena 5xx. Pada v0.4.5 ini menahan rilis dua kali
-      # (win.rustup.rs dan sh.rustup.rs sama-sama 504 dari runner). Pasang
-      # rustup lebih dulu dengan retry; action di bawah lalu memakai yang ada.
-      - name: Bootstrap rustup (retry)
-        shell: bash
-        run: |
-          if command -v rustup >/dev/null 2>&1; then
-            echo "rustup sudah tersedia"
-            exit 0
-          fi
-          if [ "${RUNNER_OS}" = "Windows" ]; then
-            url="https://win.rustup.rs/x86_64"
-            init="rustup-init.exe"
-          else
-            url="https://sh.rustup.rs"
-            init="rustup-init.sh"
-          fi
-          for attempt in 1 2 3 4 5 6; do
-            if curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused \
-                 --retry-all-errors --max-time 300 -sSf "$url" -o "$init"; then
-              if [ "${RUNNER_OS}" = "Windows" ]; then
-                ./"$init" -y --default-toolchain none --profile minimal
-              else
-                sh "$init" -y --default-toolchain none --profile minimal
-              fi
-              exit 0
-            fi
-            echo "unduh rustup-init gagal (percobaan $attempt); ulangi 15 detik"
-            sleep 15
-          done
-          echo "::error::gagal mengunduh rustup-init setelah 6 percobaan"
-          exit 1
-
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
           targets: ${{ matrix.rust-targets }}
 
       - uses: swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
+          workspaces: .
           key: ${{ matrix.name }}
 
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
-      - run: bun install --frozen-lockfile
-
-      # tauri-action menjalankan beforeBuildCommand (`bun run css`), membangun
-      # bundle, lalu mengunggahnya ke draft release dengan tag v<versi>.
-      - name: Build & unggah ke draft release
-        uses: tauri-apps/tauri-action@v0
+      # ---- aplikasi desktop ------------------------------------------------
+      - name: Build & unggah desktop (macOS universal .dmg)
+        if: matrix.os == 'macos-latest'
+        shell: bash
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tagName: v${{ needs.guard.outputs.version }}
-          releaseName: "Hakonfig v${{ needs.guard.outputs.version }}"
-          releaseBody: |
-            Hakonfig v${{ needs.guard.outputs.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          VERSION="${{ needs.guard.outputs.version }}"
+          cargo build --locked --release -p hakonfig --target aarch64-apple-darwin
+          cargo build --locked --release -p hakonfig --target x86_64-apple-darwin
+          lipo -create \
+            target/aarch64-apple-darwin/release/hakonfig \
+            target/x86_64-apple-darwin/release/hakonfig \
+            -output target/hakonfig-universal
+          bash scripts/package-macos.sh "$VERSION" target/hakonfig-universal dist
+          ls -la dist
+          gh release upload "v${VERSION}" dist/*.dmg --clobber --repo "$GITHUB_REPOSITORY"
 
-            | Platform | File |
-            |---|---|
-            | macOS (universal: Apple Silicon + Intel) | `.dmg` |
-            | Windows 10/11 | `.exe` (NSIS installer) |
-            | Linux (Debian/Ubuntu) | `.deb` |
-            | CLI, semua platform | `hakonfig-cli-<target>` |
+      - name: Build & unggah desktop (Ubuntu .deb)
+        if: matrix.os == 'ubuntu-22.04'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          VERSION="${{ needs.guard.outputs.version }}"
+          cargo build --locked --release -p hakonfig
+          bash scripts/package-linux.sh "$VERSION" target/release/hakonfig dist
+          ls -la dist
+          gh release upload "v${VERSION}" dist/*.deb --clobber --repo "$GITHUB_REPOSITORY"
 
-            These builds are **unsigned**. On macOS, right click the app and choose
-            **Open** the first time. On Windows, SmartScreen may warn you.
+      - name: Build & unggah desktop (Windows zip)
+        if: matrix.os == 'windows-latest'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          VERSION="${{ needs.guard.outputs.version }}"
+          cargo build --locked --release -p hakonfig
+          mkdir -p dist
+          cp target/release/hakonfig.exe dist/hakonfig.exe
+          cp LICENSE dist/LICENSE
+          7z a "dist/Hakonfig_${VERSION}_x64.zip" dist/hakonfig.exe dist/LICENSE
+          ls -la dist
+          gh release upload "v${VERSION}" "dist/Hakonfig_${VERSION}_x64.zip" --clobber --repo "$GITHUB_REPOSITORY"
 
-            MIT licensed. Setup and usage are documented in the README.
-          releaseDraft: true
-          prerelease: false
-          args: ${{ matrix.args }}
-
-      # Binary CLI dirilis bersama aplikasi desktop: dibangun dari matrix yang
-      # sama supaya tidak ada build terpisah, lalu diunggah ke draft release
-      # yang sama yang sudah dibuat tauri-action.
+      # ---- CLI -------------------------------------------------------------
+      # Binary CLI dirilis bersama aplikasi desktop: dibangun dari workspace
+      # yang sama, lalu diunggah ke draft release yang sama.
       - name: Build & upload hakonfig-cli
         shell: bash
         env:
@@ -172,11 +191,8 @@ jobs:
         run: |
           set -euo pipefail
           TAG="v${{ needs.guard.outputs.version }}"
-          cd src-tauri
 
           if [ "$RUNNER_OS" = "macOS" ]; then
-            # Universal binary: gabungkan kedua arsitektur dengan lipo,
-            # mengikuti cara aplikasi desktop dibangun.
             rustup target add aarch64-apple-darwin x86_64-apple-darwin
             cargo build --locked --release -p hakonfig-cli --target aarch64-apple-darwin
             cargo build --locked --release -p hakonfig-cli --target x86_64-apple-darwin
@@ -201,10 +217,9 @@ jobs:
           gh release upload "$TAG" "$ASSET" --clobber --repo "$GITHUB_REPOSITORY"
           echo "terunggah: $ASSET"
 
-  # Setelah semua aset CLI terkumpul di draft release: checksums untuk
-  # installer, package npm, dan crate crates.io. Dua yang terakhir dilewati
-  # dengan pesan jelas kalau secret-nya belum di-set, jadi release desktop
-  # tidak pernah terhalang oleh distribusi opsional.
+  # Setelah semua aset terkumpul di draft release: checksums, package npm, dan
+  # crate crates.io. Dua yang terakhir dilewati dengan pesan jelas kalau
+  # secret-nya belum di-set, jadi release desktop tidak pernah terhalang.
   publish-cli:
     name: "CLI: checksums, npm, crates.io"
     needs: [guard, build]
@@ -214,9 +229,11 @@ jobs:
         with:
           ref: ${{ inputs.tag || github.ref }}
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
 
-      - name: Unduh aset CLI dari draft release
+      - name: Unduh aset dari draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -224,6 +241,7 @@ jobs:
           gh release download "v${{ needs.guard.outputs.version }}" \
             --repo "$GITHUB_REPOSITORY" \
             --pattern 'hakonfig-cli-*' \
+            --pattern 'Hakonfig_*' \
             --dir dist
           ls -la dist
 
@@ -232,12 +250,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cd dist
-          sha256sum hakonfig-cli-* > SHA256SUMS
+          sha256sum hakonfig-cli-* Hakonfig_* > SHA256SUMS
           cat SHA256SUMS
           gh release upload "v${{ needs.guard.outputs.version }}" \
             SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"
 
-      - name: Publish ke npm (hakonfig + platform packages)
+      - name: Publish ke npm (hakonfig)
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
@@ -254,7 +272,7 @@ jobs:
       - name: Publish ke crates.io (hakonfig-core + hakonfig-cli)
         id: crates
         # crates.io tidak bergantung pada npm: kalau verifikasi npm lambat atau
-        # gagal, crate tetap harus terbit (ini yang bikin 0.4.4 tertinggal).
+        # gagal, crate tetap harus terbit.
         if: ${{ always() }}
         # Opsional: crates.io bisa menolak publish karena hal yang bukan urusan
         # kode (mis. email akun crates.io belum diverifikasi). Jangan sampai
@@ -267,7 +285,6 @@ jobs:
             echo "::notice::CARGO_REGISTRY_TOKEN belum di-set; publish crates.io dilewati."
             exit 0
           fi
-          cd src-tauri
           cargo publish -p hakonfig-core
           # crates.io perlu waktu mengindeks core sebelum cli bisa memvalidasi
           # dependency-nya.
@@ -279,9 +296,7 @@ jobs:
         run: |
           echo "::warning::publish crates.io gagal; rilis npm + aset desktop tidak terpengaruh."
 
-  # Draft release hanya bisa diunduh orang lain setelah di-publish. Sebelumnya
-  # tidak ada langkah ini, jadi setiap rilis — termasuk 0.4.0 dan 0.4.1 —
-  # tertinggal sebagai draft dan tautan unduhan 404.
+  # Draft release hanya bisa diunduh orang lain setelah di-publish.
   publish-release:
     name: "Publish draft release"
     needs: [guard, build, publish-cli]

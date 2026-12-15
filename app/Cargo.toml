@@ -1,0 +1,15 @@
+[package]
+name = "hakonfig"
+version = "1.1.0"
+description = "Aplikasi desktop Hakonfig: kelola config provider AI coding harness (GPUI Kit, native)"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/perogeremmer/hakonfig"
+publish = false
+
+[dependencies]
+gpui-kit = "0.10.0"
+hakonfig-core = { path = "../crates/core" }
+anyhow = "1"
+rust-embed = "8"
+tokio = { version = "1", features = ["rt", "time"] }

@@ -1,0 +1,18 @@
+[workspace]
+resolver = "3"
+members = ["app", "crates/core", "crates/cli"]
+
+# Profil build aplikasi desktop. Sebelumnya ada di `app/Cargo.toml`, tapi
+# Cargo mengabaikannya di crate anggota workspace — profil wajib di root.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

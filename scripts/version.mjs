@@ -4,10 +4,9 @@
 //
 // Skrip ini menyebarkan nomor versi ke seluruh tempat yang membacanya:
 //   * package.json            (sumber)
-//   * src-tauri/Cargo.toml    ([package] version -> dipakai binary & bundle)
-//   * src-tauri/crates/*/Cargo.toml (crate core + cli ikut versi app)
-//   * src-tauri/tauri.conf.json (version -> nama installer)
-//   * web/version.js          (APP_VERSION -> ditampilkan di Settings)
+//   * app/Cargo.toml          ([package] version aplikasi desktop)
+//   * crates/*/Cargo.toml     (crate core + cli ikut versi app)
+//   * app/src/main.rs         (VERSION -> ditampilkan di Settings)
 //
 // Pemakaian:
 //   node scripts/version.mjs show
@@ -25,12 +24,11 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const FILES = {
   package: join(root, "package.json"),
-  cargo: join(root, "src-tauri/Cargo.toml"),
-  core: join(root, "src-tauri/crates/core/Cargo.toml"),
-  cli: join(root, "src-tauri/crates/cli/Cargo.toml"),
-  tauri: join(root, "src-tauri/tauri.conf.json"),
-  web: join(root, "web/version.js"),
-  lock: join(root, "src-tauri/Cargo.lock"),
+  cargo: join(root, "app/Cargo.toml"),
+  core: join(root, "crates/core/Cargo.toml"),
+  cli: join(root, "crates/cli/Cargo.toml"),
+  main: join(root, "app/src/main.rs"),
+  lock: join(root, "Cargo.lock"),
 };
 
 /** Versi pertama (`[package]`) dari sebuah Cargo.toml. */
@@ -57,8 +55,7 @@ function readPackageVersion() {
 /** Versi yang tertulis di tiap file, dalam bentuk yang mudah dibandingkan. */
 function collect() {
   const pkg = readPackageVersion();
-  const tauri = JSON.parse(readFileSync(FILES.tauri, "utf8")).version;
-  const web = /APP_VERSION = "([^"]+)"/.exec(readFileSync(FILES.web, "utf8"))?.[1];
+  const main = /pub const VERSION: &str = "([^"]+)"/.exec(readFileSync(FILES.main, "utf8"))?.[1];
   let lockText = "";
   try {
     lockText = readFileSync(FILES.lock, "utf8");
@@ -72,8 +69,7 @@ function collect() {
     cli: cargoVersion(FILES.cli),
     cliDepCore: /hakonfig-core = \{[^}]*version = "([^"]+)"/
       .exec(readFileSync(FILES.cli, "utf8"))?.[1],
-    tauri,
-    web,
+    main,
     lock: lockVersion(lockText, "hakonfig"),
     lockCore: lockVersion(lockText, "hakonfig-core"),
     lockCli: lockVersion(lockText, "hakonfig-cli"),
@@ -116,13 +112,21 @@ function write(next) {
     writeFileSync(manifest, patched);
   }
 
-  // tauri.conf.json
-  const tauriText = readFileSync(FILES.tauri, "utf8");
-  writeFileSync(FILES.tauri, tauriText.replace(/"version":\s*"[^"]+"/, `"version": "${next}"`));
+
+  // app/src/main.rs: VERSION yang ditampilkan di UI.
+  try {
+    const mainText = readFileSync(FILES.main, "utf8");
+    writeFileSync(
+      FILES.main,
+      mainText.replace(/pub const VERSION: &str = "[^"]+"/, `pub const VERSION: &str = "${next}"`),
+    );
+  } catch {
+    // diabaikan: file belum ada
+  }
 
   // Cargo.lock: entri package milik aplikasi ini ikut berubah saat versi naik.
   try {
-    const lockPath = join(root, "src-tauri/Cargo.lock");
+    const lockPath = FILES.lock;
     const lock = readFileSync(lockPath, "utf8");
     let patched = lock;
     for (const name of ["hakonfig", "hakonfig-core", "hakonfig-cli"]) {
@@ -136,11 +140,6 @@ function write(next) {
     // Cargo.lock belum ada (checkout bersih): tidak masalah.
   }
 
-  // web/version.js
-  writeFileSync(
-    FILES.web,
-    `// Dibuat oleh scripts/version.mjs - jangan diedit manual.\nexport const APP_VERSION = "${next}";\n`,
-  );
 }
 
 const [command, argument] = process.argv.slice(2);

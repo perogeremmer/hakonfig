@@ -10,99 +10,86 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  RUST_TOOLCHAIN: "1.95.0"
+
 jobs:
-  frontend:
-    name: Frontend (test + CSS)
+  rust:
+    name: Rust (test + lint)
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
 
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
+      - name: Install GPUI system dependencies (Linux)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            pkg-config \
+            libxkbcommon-dev \
+            libxkbcommon-x11-dev \
+            libxcb1-dev \
+            libxcb-xkb-dev \
+            libx11-dev \
+            libwayland-dev
 
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: rustfmt, clippy
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: .
 
       - name: Version consistency
-        run: bun run version:check
-
-      - name: JS tests
-        run: bun run test:js
-
-      - name: Tailwind build (harus menghasilkan styles.css)
-        run: |
-          bun run css
-          test -s web/styles.css
-
-  rust:
-    name: Rust (test)
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install Tauri system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            libwebkit2gtk-4.1-dev \
-            libgtk-3-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            patchelf \
-            build-essential \
-            curl \
-            file \
-            wget
-
-      - uses: dtolnay/rust-toolchain@stable
-
-      - uses: swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-
-      - name: cargo test
-        run: cargo test --manifest-path src-tauri/Cargo.toml --locked --workspace
-
-      - name: cargo clippy (warning dianggap error)
-        run: cargo clippy --manifest-path src-tauri/Cargo.toml --locked --workspace --all-targets -- -D warnings
+        run: node scripts/version.mjs check
 
       - name: cargo fmt (harus sudah rapi)
-        run: cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
+        run: cargo fmt --all -- --check
 
-      - name: cargo check (bundle binary)
-        run: cargo check --manifest-path src-tauri/Cargo.toml --locked --all-targets --workspace
+      - name: cargo test
+        run: cargo test --workspace --locked
 
-  bundle-dry-run:
-    name: Bundle check (Ubuntu, no upload)
+      - name: cargo clippy (warning dianggap error)
+        run: cargo clippy --workspace --locked --all-targets -- -D warnings
+
+      - name: cargo check (semua target)
+        run: cargo check --workspace --locked --all-targets
+
+  desktop-package:
+    name: Desktop package check (Ubuntu, no upload)
+    needs: [rust]
     runs-on: ubuntu-22.04
-    needs: [frontend]
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Tauri system dependencies
+      - name: Install GPUI system dependencies (Linux)
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            libwebkit2gtk-4.1-dev \
-            libgtk-3-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            patchelf
+            build-essential \
+            pkg-config \
+            libxkbcommon-dev \
+            libxkbcommon-x11-dev \
+            libxcb1-dev \
+            libxcb-xkb-dev \
+            libx11-dev \
+            libwayland-dev
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
 
       - uses: swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
+          workspaces: .
 
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
-      - run: bun install --frozen-lockfile
-
-      # Membuktikan konfigurasi bundle (icon, deb target) tetap valid, tanpa
-      # menyentuh release. Build penuh ada di workflow Release.
-      - name: Build .deb
-        run: bunx tauri build --debug --bundles deb
+      # Membuktikan skrip packaging .deb tetap valid, tanpa menyentuh release.
+      # Build penuh ada di workflow Release.
+      - name: Build debug + package .deb
+        run: |
+          cargo build --locked -p hakonfig
+          bash scripts/package-linux.sh "$(node scripts/version.mjs show)" target/debug/hakonfig dist
+          test -s dist/*.deb
+          dpkg-deb --info dist/*.deb
