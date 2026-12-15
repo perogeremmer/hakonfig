@@ -1,3 +1,6 @@
-# GPUI Kit / gpui-pre 0.3.x memakai `std::hint::cold_path` (Rust 1.95+).
+# GPUI Kit / gpui-pre 0.3.x butuh Rust >= 1.95 (std::hint::cold_path); crate
+# macOS-nya juga memakai Option::map_or_default yang stabil di 1.96. Repo
+# mematok 1.100.1 supaya ketiga platform memakai compiler yang sama.
 [toolchain]
-channel = "1.95.0"
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]
