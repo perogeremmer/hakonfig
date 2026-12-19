@@ -9,7 +9,7 @@ use std::collections::{HashMap, HashSet};
 use gpui_kit::assets::IconName;
 use gpui_kit::component::{
     h_flex,
-    input::{Input, InputEvent, InputState},
+    input::{InputEvent, InputState},
     v_flex,
 };
 use gpui_kit::prelude::*;
@@ -75,7 +75,7 @@ fn chip(_p: &Palette, text: String, bg: Hsla, fg: Hsla) -> impl IntoElement {
     palette::chip(text, bg, fg)
 }
 
-fn field(p: &Palette, label: &str, input: Input) -> impl IntoElement {
+fn field(p: &Palette, label: &str, input: impl IntoElement) -> impl IntoElement {
     v_flex()
         .gap(px(6.))
         .child(
@@ -86,6 +86,141 @@ fn field(p: &Palette, label: &str, input: Input) -> impl IntoElement {
                 .child(label.to_string()),
         )
         .child(input)
+}
+
+/// Tipe API yang ditawarkan untuk provider custom. Untuk sekarang hanya
+/// endpoint OpenAI-compatible; tambahkan opsi lain di sini saat dukungannya
+/// menyusul (mis. `anthropic-messages`).
+const CUSTOM_APIS: &[&str] = &["openai-completions"];
+
+fn default_custom_api() -> String {
+    CUSTOM_APIS[0].to_string()
+}
+
+/// Opsi combo Jenis API: daftar yang didukung, ditambah nilai provider saat
+/// ini bila berbeda supaya edit provider lama tidak diam-diam mengganti
+/// nilainya.
+fn custom_api_options(current: &str) -> Vec<String> {
+    let mut options: Vec<String> = CUSTOM_APIS.iter().map(|api| api.to_string()).collect();
+    let current = current.trim();
+    if !current.is_empty() && !options.iter().any(|api| api == current) {
+        options.push(current.to_string());
+    }
+    options
+}
+
+/// Combo box Jenis API untuk provider custom.
+///
+/// Ditulis tangan (bukan komponen dialog gpui-kit) karena aplikasi tidak
+/// memakai root `Root`; daftar opsi mengembang di bawah trigger agar tidak
+/// terpotong scroll container form.
+fn api_combo(
+    p: &Palette,
+    value: &str,
+    options: &[String],
+    open: bool,
+    cx: &mut Context<AddView>,
+) -> impl IntoElement {
+    let trigger = h_flex()
+        .id("custom-api-trigger")
+        .h(px(38.))
+        .w_full()
+        .items_center()
+        .justify_between()
+        .gap(px(8.))
+        .px(px(12.))
+        .rounded(px(10.))
+        .bg(p.surface)
+        .border_1()
+        .border_color(if open { p.brand } else { p.line })
+        .cursor_pointer()
+        .hover(|s| s.border_color(p.line_strong))
+        .child(
+            h_flex()
+                .gap(px(8.))
+                .items_center()
+                .min_w_0()
+                .child(
+                    div()
+                        .text_size(px(14.))
+                        .text_color(p.ink_muted)
+                        .child(IconName::Network),
+                )
+                .child(
+                    div()
+                        .truncate()
+                        .text_size(px(palette::type_scale::BODY))
+                        .font_family(palette::MONO)
+                        .text_color(p.ink)
+                        .child(value.to_string()),
+                ),
+        )
+        .child(
+            div()
+                .text_size(px(13.))
+                .text_color(p.ink_muted)
+                .child(if open {
+                    IconName::ChevronUp
+                } else {
+                    IconName::ChevronDown
+                }),
+        )
+        .on_click(cx.listener(|this, _, _, cx| {
+            this.custom_api_open = !this.custom_api_open;
+            cx.notify();
+        }));
+
+    let mut menu = v_flex()
+        .id("custom-api-menu")
+        .gap(px(2.))
+        .p(px(4.))
+        .rounded(px(10.))
+        .bg(p.surface)
+        .border_1()
+        .border_color(p.line)
+        .shadow_sm();
+    for option in options {
+        let selected = option == value;
+        let picked = option.clone();
+        menu = menu.child(
+            h_flex()
+                .id(ElementId::Name(format!("custom-api-opt-{option}").into()))
+                .items_center()
+                .justify_between()
+                .gap(px(8.))
+                .px(px(10.))
+                .py(px(8.))
+                .rounded(px(7.))
+                .cursor_pointer()
+                .when(selected, |s| s.bg(p.brand_soft))
+                .hover(|s| s.bg(p.canvas))
+                .child(
+                    div()
+                        .text_size(px(12.5))
+                        .font_family(palette::MONO)
+                        .text_color(if selected { p.brand_text } else { p.ink })
+                        .child(option.clone()),
+                )
+                .when(selected, |s| {
+                    s.child(
+                        div()
+                            .text_size(px(12.))
+                            .text_color(p.brand_text)
+                            .child(IconName::Check),
+                    )
+                })
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.custom_api = picked.clone();
+                    this.custom_api_open = false;
+                    cx.notify();
+                })),
+        );
+    }
+
+    v_flex()
+        .gap(px(6.))
+        .child(trigger)
+        .when(open, |s| s.child(menu))
 }
 
 /// Dipancarkan setelah `apply_edit` berhasil, supaya `App` memuat ulang
@@ -125,7 +260,9 @@ pub struct AddView {
     custom_id: Entity<InputState>,
     custom_name: Entity<InputState>,
     custom_base: Entity<InputState>,
-    custom_api: Entity<InputState>,
+    /// Nilai combo Jenis API untuk provider custom.
+    custom_api: String,
+    custom_api_open: bool,
 
     test: Option<Result<TestResult, String>>,
     testing: bool,
@@ -199,8 +336,6 @@ impl AddView {
         });
         let custom_base =
             cx.new(|cx| InputState::new(window, cx).placeholder("https://api.example.com/v1"));
-        let custom_api =
-            cx.new(|cx| InputState::new(window, cx).placeholder("mis. openai-completions"));
 
         Self {
             harness: String::new(),
@@ -227,7 +362,8 @@ impl AddView {
             custom_id,
             custom_name,
             custom_base,
-            custom_api,
+            custom_api: default_custom_api(),
+            custom_api_open: false,
             test: None,
             testing: false,
             _test_task: None,
@@ -275,6 +411,8 @@ impl AddView {
         self.confirming = false;
         self.key_mode_env = false;
         self.key_text.clear();
+        self.custom_api = default_custom_api();
+        self.custom_api_open = false;
         self.selected_models.clear();
         self.search_text.clear();
         self.model_query.clear();
@@ -285,8 +423,6 @@ impl AddView {
         self.custom_name
             .update(cx, |state, cx| state.set_value("", window, cx));
         self.custom_base
-            .update(cx, |state, cx| state.set_value("", window, cx));
-        self.custom_api
             .update(cx, |state, cx| state.set_value("", window, cx));
         self.search
             .update(cx, |state, cx| state.set_value("", window, cx));
@@ -351,15 +487,19 @@ impl AddView {
         let id = provider.id.clone();
         let name = provider.name.clone();
         let base_url = provider.base_url.clone().unwrap_or_default();
-        let api = provider.api.clone().unwrap_or_default();
+        let api = provider
+            .api
+            .clone()
+            .filter(|value| !value.trim().is_empty())
+            .unwrap_or_else(default_custom_api);
+        self.custom_api = api;
+        self.custom_api_open = false;
         self.custom_id
             .update(cx, |state, cx| state.set_value(id, window, cx));
         self.custom_name
             .update(cx, |state, cx| state.set_value(name, window, cx));
         self.custom_base
             .update(cx, |state, cx| state.set_value(base_url, window, cx));
-        self.custom_api
-            .update(cx, |state, cx| state.set_value(api, window, cx));
         self.key_input
             .update(cx, |state, cx| state.set_value("", window, cx));
         self.sync_key_placeholder(window, cx);
@@ -375,8 +515,13 @@ impl AddView {
             let id = self.custom_id.read(cx).value().trim().to_string();
             let name = self.custom_name.read(cx).value().trim().to_string();
             let base_url = self.custom_base.read(cx).value().trim().to_string();
-            let api = self.custom_api.read(cx).value().trim().to_string();
-            if id.is_empty() || base_url.is_empty() || api.is_empty() {
+            let api = self.custom_api.trim().to_string();
+            let api = if api.is_empty() {
+                default_custom_api()
+            } else {
+                api
+            };
+            if id.is_empty() || base_url.is_empty() {
                 return None;
             }
             let name = if name.is_empty() { id.clone() } else { name };
@@ -476,6 +621,8 @@ impl AddView {
         self.picked = None;
         self.custom = true;
         self.reset_flow();
+        self.custom_api = default_custom_api();
+        self.custom_api_open = false;
         self.step = 2;
         self.sync_key_placeholder(window, cx);
     }
@@ -494,12 +641,14 @@ impl AddView {
         self.applying = false;
         self.confirming = false;
         self.key_mode_env = false;
+        self.custom_api_open = false;
         self.selected_models.clear();
     }
 
     fn goto_step3(&mut self, cx: &mut Context<Self>) {
         self.selected_models = self.model_rows().iter().map(|m| m.id.clone()).collect();
         self.preview = None;
+        self.custom_api_open = false;
         self.step = 3;
         // Daftar preset sering tertinggal dari endpoint (mis. DeepSeek chat /
         // reasoner lama). Langsung ambil daftar asli saat halaman model dibuka.
@@ -1216,6 +1365,7 @@ impl AddView {
                         palette::text_input(p, &self.custom_name, IconName::CircleUser),
                     ));
             }
+            let api_options = custom_api_options(&self.custom_api);
             col = col
                 .child(field(
                     p,
@@ -1225,7 +1375,7 @@ impl AddView {
                 .child(field(
                     p,
                     crate::i18n::tr(cx, "Jenis API"),
-                    palette::text_input(p, &self.custom_api, IconName::Network),
+                    api_combo(p, &self.custom_api, &api_options, self.custom_api_open, cx),
                 ));
         } else if let Some(pr) = self.picked.and_then(|ix| self.presets.get(ix)) {
             col = col.child(
@@ -1823,6 +1973,7 @@ impl AddView {
                         .on_click(cx.listener(|this, _, _, cx| {
                             if this.step > 1 {
                                 this.step -= 1;
+                                this.custom_api_open = false;
                                 this.preview = None;
                                 cx.notify();
                             }
@@ -1959,7 +2110,7 @@ fn auto_sync_key_ready(
 
 #[cfg(test)]
 mod tests {
-    use super::{auto_sync_key_ready, key_placeholder};
+    use super::{auto_sync_key_ready, custom_api_options, key_placeholder};
 
     #[test]
     fn auto_sync_needs_a_usable_credential_or_keyless_preset() {
@@ -1969,6 +2120,19 @@ mod tests {
         assert!(auto_sync_key_ready("", None, false, true));
         assert!(!auto_sync_key_ready("", None, false, false));
         assert!(!auto_sync_key_ready("   ", Some("  "), false, false));
+    }
+
+    #[test]
+    fn custom_api_options_defaults_to_openai_completions_and_keeps_existing() {
+        assert_eq!(custom_api_options(""), vec!["openai-completions"]);
+        assert_eq!(
+            custom_api_options("openai-completions"),
+            vec!["openai-completions"]
+        );
+        assert_eq!(
+            custom_api_options("anthropic-messages"),
+            vec!["openai-completions", "anthropic-messages"]
+        );
     }
 
     #[test]

@@ -6,6 +6,12 @@ file oleh `scripts/version.mjs`.
 
 ## [Unreleased]
 
+### Changed
+
+- Form provider custom tidak lagi meminta pengguna mengetik `openai-completions`
+  secara manual: `Jenis API` sekarang combo box dengan default
+  `openai-completions` (siap ditambah opsi lain seperti `anthropic-messages`).
+
 ## [1.1.0]
 
 ### Added

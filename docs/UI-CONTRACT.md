@@ -62,6 +62,10 @@ ApplyResult { files_written, warnings, notices, /* ... */ }
   hanya menampilkan API key + model. Endpoint ditampilkan sebagai kartu info
   (read-only) dan payload `Upsert` tetap mengirim nilai katalog. Provider custom
   (id tidak dikenal) tetap memakai form lengkap.
+- Form provider custom: `Jenis API` berupa combo box (bukan input teks bebas)
+  dengan default `openai-completions`. Opsi baru ditambahkan di
+  `CUSTOM_APIS` (`app/src/views/add.rs`) saat dukungannya siap; nilai provider
+  lama yang belum ada di daftar tetap ditampilkan dan dipertahankan saat edit.
 - `ProviderPreset.models` boleh kosong; UI membiarkan pengguna mengisi lewat
   **Sync model** sebelum menyimpan.
 - Mode env memakai nama variabel `<PROVIDER_ID>_API_KEY` (aturan `env_name_from`
