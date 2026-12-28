@@ -29,6 +29,56 @@ fn env_var_name(id: &str) -> String {
     format!("{}_API_KEY", id.to_uppercase().replace('-', "_"))
 }
 
+/// `My Gateway (prod)` -> `my-gateway-prod`. Selalu menghasilkan sesuatu yang
+/// tidak kosong supaya id tidak pernah berupa string kosong.
+fn slugify(name: &str) -> String {
+    let mut out = String::with_capacity(name.len());
+    let mut dash = false;
+    for ch in name.chars() {
+        if ch.is_ascii_alphanumeric() {
+            out.push(ch.to_ascii_lowercase());
+            dash = false;
+        } else if !out.is_empty() && !dash {
+            out.push('-');
+            dash = true;
+        }
+    }
+    while out.ends_with('-') {
+        out.pop();
+    }
+    if out.is_empty() {
+        "provider".to_string()
+    } else {
+        out
+    }
+}
+
+/// 4 digit acak supaya dua provider custom dengan nama yang sama tetap punya
+/// id berbeda. Bukan kredensial, jadi tidak perlu CSPRNG.
+fn random_digits(len: usize) -> String {
+    use std::hash::{BuildHasher, Hasher};
+
+    let mut hasher = std::collections::hash_map::RandomState::new().build_hasher();
+    hasher.write_u128(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|duration| duration.as_nanos())
+            .unwrap_or(0),
+    );
+    let mut out = String::with_capacity(len);
+    for index in 0..len {
+        hasher.write_usize(index);
+        let value = hasher.finish();
+        out.push(char::from(b'0' + (value % 10) as u8));
+    }
+    out
+}
+
+/// ID provider custom baru: slug kebab-case dari nama + 4 digit acak.
+fn custom_provider_id(name: &str, digits: &str) -> String {
+    format!("{}-{digits}", slugify(name))
+}
+
 /// Bentuk API key yang lazim untuk provider ini, untuk placeholder.
 fn key_placeholder(provider_id: &str) -> &'static str {
     match provider_id.trim().to_ascii_lowercase().as_str() {
@@ -122,9 +172,11 @@ pub struct AddView {
     _model_sub: Subscription,
     model_query: String,
 
-    custom_id: Entity<InputState>,
     custom_name: Entity<InputState>,
     custom_base: Entity<InputState>,
+    /// 4 digit acak untuk id provider custom baru; dibuat sekali per alur
+    /// tambah supaya id tidak berubah tiap render.
+    custom_suffix: String,
     custom_api: Entity<InputState>,
 
     test: Option<Result<TestResult, String>>,
@@ -193,7 +245,6 @@ impl AddView {
                 },
             )
         };
-        let custom_id = cx.new(|cx| InputState::new(window, cx).placeholder("mis. my-provider"));
         let custom_name = cx.new(|cx| {
             InputState::new(window, cx).placeholder(crate::i18n::tr(cx, "Nama tampilan"))
         });
@@ -224,9 +275,9 @@ impl AddView {
             model_query_input,
             _model_sub: model_sub,
             model_query: String::new(),
-            custom_id,
             custom_name,
             custom_base,
+            custom_suffix: random_digits(4),
             custom_api,
             test: None,
             testing: false,
@@ -279,8 +330,6 @@ impl AddView {
         self.search_text.clear();
         self.model_query.clear();
         self.key_input
-            .update(cx, |state, cx| state.set_value("", window, cx));
-        self.custom_id
             .update(cx, |state, cx| state.set_value("", window, cx));
         self.custom_name
             .update(cx, |state, cx| state.set_value("", window, cx));
@@ -348,12 +397,9 @@ impl AddView {
         self.key_text.clear();
         self.key_mode_env = provider.key_mode == "env";
 
-        let id = provider.id.clone();
         let name = provider.name.clone();
         let base_url = provider.base_url.clone().unwrap_or_default();
         let api = provider.api.clone().unwrap_or_default();
-        self.custom_id
-            .update(cx, |state, cx| state.set_value(id, window, cx));
         self.custom_name
             .update(cx, |state, cx| state.set_value(name, window, cx));
         self.custom_base
@@ -372,14 +418,24 @@ impl AddView {
     /// (id, name, base_url, api) — dari preset yang dipilih atau field Custom.
     fn provider_meta(&self, cx: &App) -> Option<(String, String, String, String)> {
         if self.custom {
-            let id = self.custom_id.read(cx).value().trim().to_string();
             let name = self.custom_name.read(cx).value().trim().to_string();
             let base_url = self.custom_base.read(cx).value().trim().to_string();
             let api = self.custom_api.read(cx).value().trim().to_string();
-            if id.is_empty() || base_url.is_empty() || api.is_empty() {
+            if base_url.is_empty() || api.is_empty() {
                 return None;
             }
-            let name = if name.is_empty() { id.clone() } else { name };
+            // Saat edit, id provider yang sudah ada tidak boleh berubah: key,
+            // backup, dan referensi model memakai id itu. Provider baru
+            // diturunkan dari nama (kebab-case + 4 digit acak).
+            if let Some(editing) = &self.editing {
+                let id = editing.clone();
+                let name = if name.is_empty() { id.clone() } else { name };
+                return Some((id, name, base_url, api));
+            }
+            if name.is_empty() {
+                return None;
+            }
+            let id = custom_provider_id(&name, &self.custom_suffix);
             Some((id, name, base_url, api))
         } else {
             let pr = self.presets.get(self.picked?)?;
@@ -451,7 +507,17 @@ impl AddView {
     /// supaya pengguna tahu gambaran key-nya (mis. `gsk_...`, `sk-ant-...`).
     fn sync_key_placeholder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let hint = if self.custom {
-            let id = self.custom_id.read(cx).value().trim().to_string();
+            let id = match &self.editing {
+                Some(id) => id.clone(),
+                None => {
+                    let name = self.custom_name.read(cx).value().trim().to_string();
+                    if name.is_empty() {
+                        String::new()
+                    } else {
+                        custom_provider_id(&name, &self.custom_suffix)
+                    }
+                }
+            };
             key_placeholder(&id)
         } else {
             self.picked
@@ -476,6 +542,7 @@ impl AddView {
         self.picked = None;
         self.custom = true;
         self.reset_flow();
+        self.custom_suffix = random_digits(4);
         self.step = 2;
         self.sync_key_placeholder(window, cx);
     }
@@ -1153,7 +1220,7 @@ impl AddView {
             if editing {
                 // ID dan nama provider yang sudah ada tidak boleh berubah:
                 // key/backup dan referensi model memakai id itu.
-                let id = self.custom_id.read(cx).value().to_string();
+                let id = self.editing.clone().unwrap_or_default();
                 let name = self.custom_name.read(cx).value().to_string();
                 let name = if name.trim().is_empty() {
                     id.clone()
@@ -1205,11 +1272,6 @@ impl AddView {
                             .text_color(p.ink)
                             .child(crate::i18n::tr(cx, "Provider custom")),
                     )
-                    .child(field(
-                        p,
-                        crate::i18n::tr(cx, "ID provider"),
-                        palette::text_input(p, &self.custom_id, IconName::SquareTerminal),
-                    ))
                     .child(field(
                         p,
                         crate::i18n::tr(cx, "Nama"),
@@ -1959,7 +2021,7 @@ fn auto_sync_key_ready(
 
 #[cfg(test)]
 mod tests {
-    use super::{auto_sync_key_ready, key_placeholder};
+    use super::{auto_sync_key_ready, custom_provider_id, key_placeholder, random_digits, slugify};
 
     #[test]
     fn auto_sync_needs_a_usable_credential_or_keyless_preset() {
@@ -1978,5 +2040,18 @@ mod tests {
         assert_eq!(key_placeholder("gemini"), "AIza...");
         assert_eq!(key_placeholder("openrouter"), "sk-or-v1-...");
         assert_eq!(key_placeholder("my-gateway"), "sk-...");
+    }
+
+    #[test]
+    fn custom_id_is_kebab_slug_from_name_plus_four_digits() {
+        let digits = random_digits(4);
+        assert_eq!(digits.len(), 4);
+        assert!(digits.chars().all(|ch| ch.is_ascii_digit()));
+        assert_eq!(slugify("My GW (prod)"), "my-gw-prod");
+        assert_eq!(slugify("  Groq Router!!  "), "groq-router");
+        assert_eq!(slugify("###"), "provider");
+        let id = custom_provider_id("My Router", "4821");
+        assert_eq!(id, "my-router-4821");
+        assert!(hakonfig_core::engine::doc::is_slug(&id));
     }
 }
