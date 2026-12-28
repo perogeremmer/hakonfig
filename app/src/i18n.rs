@@ -230,7 +230,6 @@ fn en(id: &'static str) -> &'static str {
             "Pick a preset, enter the key, then choose the models to use."
         }
         "Provider custom" => "Custom provider",
-        "ID provider" => "Provider ID",
         "Skala tampilan" => "Display scale",
         "Jenis API" => "API kind",
         "Base URL" => "Base URL",
